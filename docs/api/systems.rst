@@ -59,3 +59,9 @@ Multibody systems: ``geomech.systems.multibody``
 .. automodule:: geomech.systems.multibody
    :members: spacecraft_reaction_wheels, spacecraft_reaction_wheels_s1,
              spacecraft_solar_arrays, biped_3d
+
+Robots: ``geomech.systems.robots``
+----------------------------------
+
+.. automodule:: geomech.systems.robots
+   :members: humanoid_floating, hand, six_joint_arm, arm_forward_kinematics, box_inertia

@@ -329,7 +329,7 @@ geomech/
         math/           # extract_linear_coeff, collect, integrate_by_parts
     dynamics/           # compute_eom, to_standard_form, linearize, SystemVariables
     indexed/            # Family, Sum, compute_indexed_eom: models with n bodies, n symbolic
-    systems/            # library of 30 verified systems (get, list_systems)
+    systems/            # library of 33 verified systems (get, list_systems)
     codegen/            # StateLayout, to_source, lambdify, generate_module, energy_function
     simulation/         # accelerations, simulate (RKMK4, solve_ivp), Trajectory, lqr
     viz/                # Scene (3-D bodies from expressions), Report (HTML), latex_names

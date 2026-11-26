@@ -65,6 +65,7 @@ from geomech.systems.rigid import (
     rigid_pendulum,
     two_rigid_bodies_spherical_joint,
 )
+from geomech.systems.robots import hand, humanoid_floating, six_joint_arm
 from geomech.systems.spheres import (
     cart_spherical_pendulum,
     double_spherical_pendulum,
@@ -117,4 +118,7 @@ __all__ = [
     "multi_quadrotor_point_mass",
     "multi_quadrotor_rigid_load",
     "multi_quadrotor_hose",
+    "humanoid_floating",
+    "hand",
+    "six_joint_arm",
 ]

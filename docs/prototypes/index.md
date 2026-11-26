@@ -7,8 +7,11 @@ generates a plant with `geomech.codegen`, simulates it with `geomech.simulation`
 it with `geomech.viz`.
 
 ```{note}
-These are prototypes. They are not part of `geomech.systems`, the test suite does not
-cover them, and their parameters are illustrative. Controllers, contact, constraints and
+These are prototypes: the runs, controllers and parameters are illustrative, and the
+test suite does not cover the prototype code. The unconstrained models of the floating
+humanoid, the hand and the arm are library systems (`humanoid_floating`, `hand`,
+`six_joint_arm` in [`geomech.systems`](../systems.md)), tested like the others; the
+walking humanoid and the car are not. Controllers, contact, constraints and
 impacts are written in the prototype code, outside geomech; each page says which parts.
 The animations are checked-in reports of one run each.
 ```

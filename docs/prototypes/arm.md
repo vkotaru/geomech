@@ -1,10 +1,11 @@
 # Six-joint arm
 
 ```{note}
-Prototype: built with geomech, not part of `geomech.systems` and not covered by the test
-suite. geomech derives the unconstrained equations of the links and rotors; the hinges and
-gears are constraints that the prototype code adds and solves, and the controller is
-prototype code too. The parameters are illustrative.
+The unconstrained links and rotors are the library system `six_joint_arm`
+(`geomech.systems.get("six_joint_arm")`), tested with the rest of the library. The hinges
+and gears are constraints that the prototype code adds and solves, and the controller is
+prototype code too; neither is covered by the test suite. The parameters are
+illustrative.
 ```
 
 ## Animation
