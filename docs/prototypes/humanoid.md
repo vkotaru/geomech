@@ -1,8 +1,10 @@
 # Floating humanoid
 
 ```{note}
-Prototype: built with geomech, not part of `geomech.systems` and not covered by the test
-suite. The joint controller is prototype code; the parameters are illustrative.
+The model is the library system `humanoid_floating` (`geomech.systems.get("humanoid_floating")`),
+tested with the rest of the library; this run sets $g = 0$ and starts from a tucked pose.
+The joint controller is prototype code, not covered by the test suite; the parameters are
+illustrative.
 ```
 
 ## Animation

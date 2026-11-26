@@ -50,6 +50,9 @@ EXPECTED = {
     "multi_quadrotor_point_mass": 18,
     "multi_quadrotor_rigid_load": 21,
     "multi_quadrotor_hose": 15,
+    "humanoid_floating": 33,
+    "hand": 17,
+    "six_joint_arm": 24,
 }
 PARAMETRIC = {
     "n_link_spherical_chain": "n_links",

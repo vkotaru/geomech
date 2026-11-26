@@ -77,10 +77,13 @@ below. A test checks that this table is `geomech.systems.systems_table()`.
 | `multi_quadrotor_point_mass(n_quads=…)` | R³ × (SO(3) × S²)ⁿ | 18 | — | — |
 | `multi_quadrotor_rigid_load(n_quads=…)` | R³ × SO(3) × (SO(3) × S²)ⁿ | 21 | — | — |
 | `multi_quadrotor_hose(n_links=…)` | R³ × (S²)ⁿ × SO(3)² | 15 | — | — |
+| `humanoid_floating` | R³ × SO(3)¹⁰ | 33 | — | — |
+| `hand` | R³ × (S¹)¹⁴ | 17 | — | — |
+| `six_joint_arm` | SO(3)⁶ × R⁶ | 24 | — | — |
 <!-- /systems-table -->
 
-Each system has a model page, listed under [Models](models/index.md), that animates it,
-draws it and shows its derived equations: [`point_mass`](models/point_mass.md),
+Each system up to `multi_quadrotor_hose` has a model page, listed under
+[Models](models/index.md), that animates it, draws it and shows its derived equations: [`point_mass`](models/point_mass.md),
 [`spring_mass`](models/spring_mass.md), [`planar_pendulum`](models/planar_pendulum.md),
 [`double_planar_pendulum`](models/double_planar_pendulum.md),
 [`spherical_pendulum`](models/spherical_pendulum.md),
@@ -105,7 +108,10 @@ draws it and shows its derived equations: [`point_mass`](models/point_mass.md),
 [`quadrotor_flexible_cable`](models/quadrotor_flexible_cable.md),
 [`multi_quadrotor_point_mass`](models/multi_quadrotor_point_mass.md),
 [`multi_quadrotor_rigid_load`](models/multi_quadrotor_rigid_load.md),
-[`multi_quadrotor_hose`](models/multi_quadrotor_hose.md).
+[`multi_quadrotor_hose`](models/multi_quadrotor_hose.md). The three robots
+(`humanoid_floating`, `hand`, `six_joint_arm`), whose equations run to hundreds of terms,
+have no model page; the [Prototypes](prototypes/index.md) pages animate them, with
+controllers and constraints written outside the library.
 
 Each builder's docstring, in the [API reference](api/systems.rst), states the Lagrangian,
 the virtual work and the inputs. The conventions are those of the rest of the package
@@ -170,6 +176,26 @@ $n_k$ and the drive axis $a_k$, $P_k = a_k b_1^T + (n_k \times a_k)\, b_2^T + n_
 $b_3$ are the body axes (the default).
 The biped's legs and the rigid chain's links are placed from the parameters but drawn with
 their default lengths. The biped's ground plane is drawn only.
+
+**Robots.** `humanoid_floating` (ten boxes on ball joints, the pelvis floating, 33 degrees
+of freedom), `hand` (a translating palm with four three-link fingers and a two-link thumb,
+every link on $S^1$, 17) and `six_joint_arm` (six links on $SO(3)$ chained by spherical
+joints and six motor rotors on $\mathbb{R}$, 24 coordinates) are the unconstrained models
+of the [Prototypes](prototypes/index.md), each derived in about a second. What the engine
+cannot express is left to the user: the humanoid's joints are ball joints (a hinged knee,
+joint limits and ground contact are constraints and events added outside geomech), and
+the arm's hinges, two rows $(R_{k-1} b) \cdot (R_k a_k) = 0$ per joint for the directions
+$b \perp a_k$, and gears, $\dot\psi_k = n_k\, a_k \cdot (\Omega_k - \Omega_{k-1})$, are 18 constraint
+rows that the user adds (for example in a KKT solve), leaving 6 degrees of freedom; the
+arm's `x0` satisfies them with the gear ratios `geomech.systems.robots.ARM_GEAR_RATIOS`.
+The hand's hinges are exact, since every link is an $S^1$ point. Besides the checks below,
+`tests/test_systems_robots.py` compares the hand's accelerations with its Euler–Lagrange
+equations in the link angles, simulates the humanoid in free flight and checks that the
+angular momentum about its centre of mass and the linear momentum less the impulse of the
+weight are conserved, and checks that each arm link satisfies the Newton–Euler equations
+of a rigid body with the joint and rotor forces. Their scenes draw boxes of the default
+sizes (placed from the parameters) and colour the left and right limbs, and the thumb,
+differently.
 
 **Rigid chain.** `n_link_rigid_chain(n_links=2)` has the Lagrangian of
 `double_rigid_pendulum` term for term (same symbols); its inputs are joint torques

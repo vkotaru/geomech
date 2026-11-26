@@ -221,6 +221,9 @@ ORDER = (
     "multi_quadrotor_point_mass",
     "multi_quadrotor_rigid_load",
     "multi_quadrotor_hose",
+    "humanoid_floating",
+    "hand",
+    "six_joint_arm",
 )
 
 _REGISTRY: dict[str, Callable[..., System]] = {}
