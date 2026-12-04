@@ -78,7 +78,7 @@ HUMANOID_SIZE = {
     "t": (0.12, 0.12, 0.42),
     "s": (0.09, 0.09, 0.42),
 }
-#: Mass (kg) of each segment (77 kg in all).
+#: Mass (kg) of each segment (71.4 kg in all).
 HUMANOID_MASS = {"p": 12.0, "T": 28.0, "u": 2.2, "f": 1.5, "t": 8.0, "s": 4.0}
 _LIMB_NAME = {"u": "upper arm", "f": "forearm", "t": "thigh", "s": "shank"}
 
@@ -112,7 +112,7 @@ def humanoid_floating():
 
     Every joint is a ball joint (three rotational degrees of freedom); there are no joint
     limits, no contact with the ground and no feet. A hinged elbow or knee, contact and
-    impacts are constraints and events that a user adds outside geomech. Defaults: 77 kg
+    impacts are constraints and events that a user adds outside geomech. Defaults: 71.4 kg
     in all (``HUMANOID_MASS``), each body a uniform box (``HUMANOID_SIZE``), limbs hanging
     along their body −e₃ at ``R_b = I``, so the identity attitudes are an upright stance.
 
