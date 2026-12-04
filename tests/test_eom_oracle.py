@@ -288,3 +288,18 @@ def test_s1_eom_matches_euler_lagrange_residual(build):
     eom = compute_eom(s.L, s.dW, s.variables)
     err = check_eom(s.L, s.dW, s.variables, eom, inputs=s.inputs)
     assert err < TOL, f"{build.__name__}: worst relative error {err:.2e}"
+
+
+#: Library systems pinned here as well as in ``tests/test_systems_pipeline.py``: the
+#: largest ones, so that the engine's regression gate covers 17 to 33 degrees of freedom.
+LIBRARY_SYSTEMS = ["humanoid_floating", "hand", "six_joint_arm"]
+
+
+@pytest.mark.parametrize("name", LIBRARY_SYSTEMS)
+def test_library_robot_matches_euler_lagrange_residual(name):
+    from geomech.systems import get
+
+    s = get(name)
+    eom = compute_eom(s.L, s.dW, s.variables)
+    err = check_eom(s.L, s.dW, s.variables, eom, inputs=list(s.inputs))
+    assert err < TOL, f"{name}: worst relative error {err:.2e}"

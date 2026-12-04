@@ -481,6 +481,146 @@ class Model:
         ]
         self.body_moment(*[(f"M{k}", f"R{k}") for k in ends])
 
+    # ---- robots
+    def humanoid_floating(self, n):
+        """Ten boxes on ball joints, positions built outward from the pelvis centre of mass
+        x (``geomech.systems.robots``): the waist at ``x + R_p w``, shoulders on the torso at
+        ``s_L``, ``s_R``, hips on the pelvis at ``h_L``, ``h_R``, elbows and knees at the end
+        of the upper limb; limb centres of mass at mid-segment. F acts at x; each joint
+        moment acts on the child and, opposite, on the parent (inertial frame)."""
+        from geomech.systems.robots import HUMANOID_BODIES, HUMANOID_JOINTS, HUMANOID_SEGMENT
+
+        seg = HUMANOID_SEGMENT
+
+        def coms(c):
+            R = {b: c[f"R_{{{b}}}"] for b in HUMANOID_BODIES}
+            jt = {"T": c["x"] + R["p"] @ self.v("w")}
+            for b, key in (("uL", "s_{L}"), ("uR", "s_{R}")):
+                jt[b] = jt["T"] + R["T"] @ self.v(key)
+            for b, key in (("tL", "h_{L}"), ("tR", "h_{R}")):
+                jt[b] = c["x"] + R["p"] @ self.v(key)
+            for a, b in (("uL", "fL"), ("uR", "fR"), ("tL", "sL"), ("tR", "sR")):
+                jt[b] = jt[a] + R[a] @ self.v(f"l_{{{seg[a]}}}")
+            out = {"p": c["x"], "T": jt["T"] + R["T"] @ self.v("c_{T}")}
+            for b in ("uL", "fL", "uR", "fR", "tL", "sL", "tR", "sR"):
+                out[b] = jt[b] + R[b] @ (0.5 * self.v(f"l_{{{seg[b]}}}"))
+            return out
+
+        self.points = lambda c, t: [
+            (self.v(f"m_{{{seg[b]}}}"), x) for b, x in coms(c).items()
+        ]  # fmt: skip
+        self.bodies = [
+            (self.v(f"J_{{{seg[b]}}}"), f"\\Omega_{{R_{{{b}}}}}") for b in HUMANOID_BODIES
+        ]
+        self.forces = lambda c, u: [(u["F"], lambda c: c["x"])]
+
+        def spatial_variation(Rp, Rm):
+            Om = ((Rp - Rm) / (2 * H)) @ (0.5 * (Rp + Rm)).T
+            return np.array([Om[2, 1], Om[0, 2], Om[1, 0]])
+
+        def extra_W(c0, vp, vm, u):
+            w = {b: spatial_variation(vp[f"R_{{{b}}}"], vm[f"R_{{{b}}}"]) for b in HUMANOID_BODIES}
+            return sum(
+                u[f"M_{{{ch}}}"] @ w[ch] - u[f"M_{{{ch}}}"] @ w[par]
+                for par, ch, _ in HUMANOID_JOINTS
+            )
+
+        self.extra_W = extra_W
+
+    def hand(self, n):
+        """The palm (a point mass at x) and the links as uniform rods: link k of digit d
+        from its joint along ``l_k q_{d,k}``, centre at mid-link; the rod's rotational
+        energy ``½ I_k φ̇²`` with φ̇ the rate of the link's angle about its axis, by
+        differences of the angle along the flow. Joint torque τ_{d,k} acts on link k and
+        −τ_{d,k} on link k − 1 (nothing on the palm, whose attitude is held)."""
+        from geomech.systems.robots import HAND_DIGITS
+
+        def kind(tag):
+            return "t" if tag == "T" else "f"
+
+        def pts(c, t):
+            out = [(self.v("M"), c["x"])]
+            for _, tag, nl in HAND_DIGITS:
+                p = c["x"] + self.v(f"b_{{{tag}}}")
+                for k in range(1, nl + 1):
+                    q, lk = col(c[f"q_{{{tag},{k}}}"]), self.v(f"l_{{{kind(tag)},{k}}}")
+                    out.append((self.v(f"m_{{{kind(tag)},{k}}}"), p + 0.5 * lk * q))
+                    p = p + lk * q
+            return out
+
+        def extra_T(cp, cm):
+            T = 0.0
+            for _, tag, nl in HAND_DIGITS:
+                a = self.v(f"a_{{{tag}}}")
+                for k in range(1, nl + 1):
+                    qp, qm = col(cp[f"q_{{{tag},{k}}}"]), col(cm[f"q_{{{tag},{k}}}"])
+                    rate = np.arctan2(a @ np.cross(qm, qp), qm @ qp) / (2 * H)
+                    T += 0.5 * self.v(f"I_{{{kind(tag)},{k}}}") * rate**2
+            return T
+
+        def forces(u):
+            out = []
+            for _, tag, nl in HAND_DIGITS:
+                for k in range(1, nl + 1):
+                    tau = u[f"\\tau_{{{tag},{k}}}"]
+                    out.append((tau, f"q_{{{tag},{k}}}"))
+                    if k > 1:
+                        out.append((-tau, f"q_{{{tag},{k - 1}}}"))
+            return out
+
+        self.points, self.extra_T, self.scalar_forces = pts, extra_T, forces
+        self.forces = lambda c, u: [(u["F"], lambda c: c["x"])]
+
+    def six_joint_arm(self, n):
+        """Six links chained by spherical joints from the origin (joint k + 1 at joint k plus
+        ``R_k l_k``, centre of mass at mid-link) and six rotors: rotor k at joint k (rotor 1
+        at the origin) with attitude ``R_{k−1} exp(ψ_k â_k)`` (``R_0 = I``) and inertia
+        ``J_{rk}`` in its own frame, its angular velocity and rotation variation by
+        differences of that attitude. Motor k applies +τ_k a_k to the rotor and −τ_k a_k to
+        its parent."""
+
+        def joints(c):
+            out = [np.zeros(3)]
+            for k in range(1, 7):
+                out.append(out[-1] + c[f"R_{{{k}}}"] @ self.v(f"l_{{{k}}}"))
+            return out
+
+        def pts(c, t):
+            p = joints(c)
+            out = [
+                (self.v(f"m_{{{k}}}"), p[k - 1] + c[f"R_{{{k}}}"] @ (0.5 * self.v(f"l_{{{k}}}")))
+                for k in range(1, 7)
+            ]
+            return out + [(self.v("m_{r}"), p[k - 1]) for k in range(2, 7)]
+
+        def parent(c, k):
+            return np.eye(3) if k == 1 else c[f"R_{{{k - 1}}}"]
+
+        def rotor(c, k):
+            return parent(c, k) @ expm_so3(c[f"\\psi_{{{k}}}"] * self.v(f"a_{{{k}}}"))
+
+        def body_rate(Rp, Rm):
+            Om = (0.5 * (Rp + Rm)).T @ ((Rp - Rm) / (2 * H))
+            return np.array([Om[2, 1], Om[0, 2], Om[1, 0]])
+
+        def extra_T(cp, cm):
+            T = 0.0
+            for k in range(1, 7):
+                w = body_rate(rotor(cp, k), rotor(cm, k))
+                T += 0.5 * w @ self.v(f"J_{{r{k}}}") @ w
+            return T
+
+        def extra_W(c0, vp, vm, u):
+            W = 0.0
+            for k in range(1, 7):
+                a, tau = self.v(f"a_{{{k}}}"), u[f"\\tau_{{{k}}}"]
+                W += tau * a @ body_rate(rotor(vp, k), rotor(vm, k))
+                W -= tau * a @ body_rate(parent(vp, k), parent(vm, k))
+            return W
+
+        self.points, self.extra_T, self.extra_W = pts, extra_T, extra_W
+        self.bodies = [(self.v(f"J_{{{k}}}"), f"\\Omega_{{R_{{{k}}}}}") for k in range(1, 7)]
+
 
 def errors(s, name, seed):
     """Relative errors of L and δW against the model at one random admissible state."""

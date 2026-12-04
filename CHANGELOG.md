@@ -6,6 +6,16 @@ All notable changes to `geomech` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Three robots in `geomech.systems` (new module `geomech.systems.robots`), the
+  unconstrained models of the Prototypes pages: `humanoid_floating` (ten bodies on ball
+  joints with a floating pelvis, R³ × SO(3)¹⁰, 33 degrees of freedom), `hand` (a
+  translating palm, four three-link fingers and a two-link thumb, R³ × (S¹)¹⁴, 17) and
+  `six_joint_arm` (six links on SO(3) and six motor rotors, SO(3)⁶ × R⁶, 24 coordinates;
+  the hinge and gear constraints are added by the user). Each has default parameters, a
+  scene, golden equations and the library's checks, plus tests of its equations against
+  independent models (`tests/test_systems_robots.py`).
+
 ## [1.1.0] — 2026-11-17
 
 ### Changed
