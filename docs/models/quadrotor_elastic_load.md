@@ -1,12 +1,17 @@
 # Quadrotor with an elastic load
 
 The [suspended load](quadrotor_suspended_load.md) with an elastic cable: the cable length $l$ is a configuration
-variable, with a linear spring of stiffness $k$ and rest length $l_0$. The cable is
+variable, with a linear spring of stiffness $k$ and rest length $l_0$ in parallel with a
+damper $c$, whose virtual work is $-c\,\dot l\,\delta l$. The cable is
 massless and $q \in S^2$ points from the quadrotor to the load, so $x_Q = x_L - l q$. The
 configuration manifold is $\mathbb{R}^3 \times SO(3) \times \mathbb{R} \times S^2$. The
-spring also pushes when $l < l_0$: the model does not enforce a taut cable. Not taken from
-the literature; the equations are verified numerically (`check_eom`). Library system
-`quadrotor_elastic_load`.
+spring also pushes when $l < l_0$: the model does not enforce a taut cable. The model is
+that of Kotaru, Wu and Sreenath, *Dynamics and control of a quadrotor with a payload
+suspended through an elastic cable* (ACC 2017), eq. 7 and Remark 4. The paper gives no
+parameter values; the damper defaults to $c = 0$, which leaves the equations those of the
+undamped spring (the animation below uses $c = 0$). `tests/test_systems_papers.py`
+compares the equations with the paper's eqs. 9, 11, 13 and 14 at $c = 0$ and at random
+$c > 0$. Library system `quadrotor_elastic_load`.
 
 ## Animation
 
@@ -99,7 +104,7 @@ masses (shown on the load only).</figcaption>
 | $\eta_{R}$ | variation of $R$: $\delta R = R \widehat{\eta_{R}}$ | $\mathbb{R}^3$ |
 | $f$ | thrust along $R e_3$ | $\mathbb{R}$ |
 | $M$ | moment, body frame | $\mathbb{R}^3$ |
-| $m_Q, J, m_L, k, l_0, g, e_3$ | quadrotor mass and inertia, load mass, spring stiffness and rest length, gravity, vertical unit vector | constants |
+| $m_Q, J, m_L, k, l_0, c, g, e_3$ | quadrotor mass and inertia, load mass, spring stiffness and rest length, damping coefficient, gravity, vertical unit vector | constants |
 
 ## Energy, Lagrangian and virtual work
 
@@ -142,7 +147,8 @@ Virtual work of the inputs:
 $$
 \begin{aligned}
 \delta W = {}& \left(\delta x_L -\delta l q -l \left(\xi_{q} \times q\right)\right) \cdot f R e_3 \\
-& + \eta_{R} \cdot M
+& + \eta_{R} \cdot M \\
+& -c \dot{l} \delta l
 \end{aligned}
 $$
 <!-- /model:energy -->
@@ -165,7 +171,8 @@ $$
 & + m_Q g \left(e_3 \cdot q\right) \\
 & -k l \\
 & + k l_0 \\
-& -f \left(q \cdot R e_3\right)
+& -f \left(q \cdot R e_3\right) \\
+& -c \dot{l}
 \end{aligned}
 $$
 
@@ -218,7 +225,7 @@ from geomech import S2, SO3, Cross, Dot, Matrix, Scalar, SystemVariables, Vector
 from geomech import getScalars
 
 half = Scalar("0.5", value=0.5, attr=["Constant"])
-mQ, mL, g, k, l0 = getScalars("m_Q m_L g k l0", attr=["Constant"])
+mQ, mL, g, k, l0, c = getScalars("m_Q m_L g k l0 c", attr=["Constant"])
 J = Matrix("J", attr=["Constant", "SymmetricMatrix"])
 e3 = Vector("e3", attr=["Constant"])
 l = Scalar("l")  # the cable length is a configuration variable
@@ -236,7 +243,11 @@ L = (
     - mL * g * Dot(e3, xL)
     - half * k * (l - l0) * (l - l0)
 )
-dW = Dot(xL.delta() - q * l.delta() - Cross(xi, q) * l, (R * e3) * f) + Dot(eta, M)
+dW = (
+    Dot(xL.delta() - q * l.delta() - Cross(xi, q) * l, (R * e3) * f)
+    + Dot(eta, M)
+    - c * l.t_diff() * l.delta()  # the damper
+)
 eom = compute_eom(L, dW, SystemVariables(scalars=[l], vectors=[xL, q], matrices=[R]))
 ```
 
@@ -248,7 +259,7 @@ parameters, a default initial state and the 3-D scene used above.
 <!-- model:checks -->
 | Check | Result |
 |---|---|
-| `check_eom`: the equations against a numeric Euler–Lagrange evaluation at random states | below $10^{-5}$ |
+| `check_eom`: the equations against a numeric Euler–Lagrange evaluation at random states | below $10^{-6}$ |
 | Energy $H = T + V$, 6 s unforced from the animation's initial state, RKMK4 with the default step: $\max_t \lvert H(t) - H(0) \rvert$ | below $10^{-6}$, with $H(0) = 24.1$ |
 | Closed form | none compared; the equations are verified numerically (`check_eom`) |
 <!-- /model:checks -->

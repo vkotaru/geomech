@@ -207,6 +207,53 @@ def test_quadrotor_pulley_load_zeng_kotaru_sreenath_2019_eqs_8_10_to_13(label):
 
 
 # ---------------------------------------------------------------------------
+# Kotaru, Wu and Sreenath (2017): load on an elastic cable with a damper
+# ---------------------------------------------------------------------------
+
+
+def elastic_paper_accelerations(env):
+    """Kotaru, Wu and Sreenath (2017), eqs. 9, 11, 13 and 14 (the paper's L is the rest
+    length l₀, its l the cable length, q points from the quadrotor to the load):
+
+    ``l̈ = l (q̇·q̇) + (m_Q + m_L)/(m_Q m_L) k (l₀ − l) − (m_Q + m_L)/(m_Q m_L) c l̇
+    − (q·f R e₃)/m_Q`` (eq. 14), ``(m_Q + m_L)(v̇_L + g e₃) = (m_Q l̈ + q·f R e₃
+    − m_Q l (q̇·q̇)) q`` (eq. 9), ``m_Q l ω̇ = −q × f R e₃ − 2 m_Q l̇ ω`` (eq. 11),
+    ``J Ω̇ = M − Ω × J Ω`` (eq. 13).
+    """
+    mQ, mL, g, k, l0, c = (float(env[x]) for x in ("m_Q", "m_L", "g", "k", "l0", "c"))
+    l, ldot = float(env["l"]), float(env["\\frac{d}{dt}(l)"])
+    J, R = np.asarray(env["J"], float), np.asarray(env["R"], float)
+    e3 = vec(env, "e3")
+    q, w, Om = vec(env, "q"), vec(env, "\\omega_{q}"), vec(env, "\\Omega_{R}")
+    F = float(env["f"]) * R @ e3
+    qdot = np.cross(w, q)
+    mr = (mQ + mL) / (mQ * mL)
+    l_dd = l * (qdot @ qdot) + mr * k * (l0 - l) - mr * c * ldot - (q @ F) / mQ
+    xL_dd = (mQ * l_dd + q @ F - mQ * l * (qdot @ qdot)) * q / (mQ + mL) - g * e3
+    w_d = (-np.cross(q, F) - 2 * mQ * ldot * w) / (mQ * l)
+    Om_d = np.linalg.solve(J, vec(env, "M") - np.cross(Om, J @ Om))
+    return xL_dd, l_dd, w_d, Om_d
+
+
+@pytest.mark.parametrize("label", ["c = 0", "c random"])
+def test_quadrotor_elastic_load_kotaru_wu_sreenath_2017_eqs_9_11_13_14(label):
+    """Kotaru, Wu and Sreenath (2017), eqs. 9, 11, 13 and 14 (see
+    ``elastic_paper_accelerations``), at the default damper c = 0 and at a random
+    c ∈ [0.5, 5] per state: the accelerations of the paper's equations satisfy every
+    equation of the library."""
+    name = "quadrotor_elastic_load"
+    s, _ = derived(name)
+    xL, q, R, l = s.symbols["xL"], s.symbols["q"], s.symbols["R"], s.symbols["l"]
+    rng = np.random.default_rng(7)
+    for env in states(name, dict(s.params)):
+        if label != "c = 0":
+            env["c"] = float(rng.uniform(0.5, 5.0))
+        xL_dd, l_dd, w_d, Om_d = elastic_paper_accelerations(env)
+        acc = {acc_key(xL): xL_dd, acc_key(l): l_dd, acc_key(q): w_d, acc_key(R): Om_d}
+        check(name, label, env, acc)
+
+
+# ---------------------------------------------------------------------------
 # Bittner and Sreenath (2020): three-link walker, stance dynamics
 # ---------------------------------------------------------------------------
 

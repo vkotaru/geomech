@@ -585,7 +585,9 @@ def three_link_walker():
     As in the paper, the torques have no reaction on the stance leg, and only the stance phase
     is modelled (no impacts, no ground contact). The paper gives no parameter values; the
     defaults (m = 5 kg, m_H = 15 kg, m_T = 10 kg, l = 1 m, L = 0.5 m) are those of the
-    three-link biped of Grizzle, Abba and Plestan (2001), the paper's reference for the model.
+    three-link biped of Grizzle, Abba and Plestan (IEEE TAC 2001, §IV-D "Numerical
+    Example", p. 58: m = 5, M_H = 15, M_T = 10, r = 1, l = 0.5, their r the leg length and
+    l the hip-to-torso distance), the paper's reference for the model.
     """
     q1, q2, q3 = S2("q1"), S2("q2"), S2("q3")
     xi2, xi3 = q2.get_variation_vector(), q3.get_variation_vector()
@@ -635,7 +637,8 @@ def three_link_walker():
             section="§4.2, Table 3",
             note=(
                 "Stance phase; the hip torques act on the swing leg and the torso without"
-                " reaction on the stance leg, as in the paper."
+                " reaction on the stance leg, as in the paper. Default parameters from"
+                " Grizzle, Abba and Plestan (IEEE TAC 2001), §IV-D, p. 58."
             ),
         ),
         x0={

@@ -1,0 +1,52 @@
+{
+ "name": "three_link_walker_balance",
+ "system": "three_link_walker",
+ "kwargs": {},
+ "description": "Walker balance on the stance foot: stance leg and torso upright, swing leg held 20\u00b0 forward by \u03c4\u2082 (from u_eq). Only the swing leg and the torso are actuated (the paper's q \u00d7 \u03c4 inputs, without reaction on the stance leg), so the stance leg is balanced through the coupling; it starts 2.5\u00b0 off, the swing leg 12.5\u00b0 from hanging and the torso 4\u00b0.",
+ "notes": "Contact is not modelled: the stance foot is a spherical joint. From twice this start (5\u00b0, 25\u00b0, 8\u00b0) the closed loop diverges.",
+ "stabilizable": true,
+ "equilibrium_residual": 2.1177247475222205e-16,
+ "u_eq": [
+  -7.882183063781189,
+  0.0,
+  2.8688800162535317,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "n_reduced": 12,
+ "dropped": [],
+ "controllability_rank": 12,
+ "uncontrollable_eigenvalues": [],
+ "closed_loop_max_real": -1.1275059975416908,
+ "closed_loop_min_damping": 0.23750918603750745,
+ "closed_loop_fastest": 6.3332179263119235,
+ "library_lqr": true,
+ "horizon": 10.0,
+ "dt": 0.001,
+ "derive_seconds": 0.04283267608843744,
+ "initial_error": {
+  "position": null,
+  "attitude": 0.15797817728607355,
+  "velocity": 0.0
+ },
+ "simulate_seconds": 8.074955485993996,
+ "final_normalized_error": 4.524893638381635e-06,
+ "max_normalized_error": 1.0,
+ "settling_time": 2.66,
+ "converged": true,
+ "peak_inputs": {
+  "\\tau_2": {
+   "peak_deviation": 27.6627733108353,
+   "peak_abs": 27.11234813761794,
+   "unit": "N\u00b7m"
+  },
+  "\\tau_3": {
+   "peak_deviation": 15.037157713685904,
+   "peak_abs": 15.037157713685904,
+   "unit": "N\u00b7m"
+  }
+ },
+ "constraint_drift": 5.140332604014475e-14,
+ "energy_change": 1.3429623915720867
+}

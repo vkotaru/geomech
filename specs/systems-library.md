@@ -58,7 +58,7 @@ not supported).
 | `quadrotor` | R³ × SO(3) | Lee, Leok, McClamroch 2010 (geometric control) |
 | `quadrotor_offset_com` | R³ × SO(3) | |
 | `quadrotor_suspended_load` | R³ × SO(3) × S² | Sreenath et al. 2013 |
-| `quadrotor_elastic_load` | R³ × SO(3) × R × S² | |
+| `quadrotor_elastic_load` | R³ × SO(3) × R × S² | Kotaru, Wu and Sreenath 2017 (damper c), eqs. 9, 11, 13, 14 |
 | `quadrotor_offset_load` | R³ × SO(3) × S² | Zeng and Sreenath 2019, eqs. 7–11 |
 | `quadrotor_pulley_load` | R³ × SO(3) × R × S² | Zeng, Kotaru and Sreenath 2019, eqs. 8, 10–13 |
 | `quadrotor_flexible_cable(n_links)` | R³ × SO(3) × (S²)ⁿ | |

@@ -7,6 +7,11 @@ All notable changes to `geomech` are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- `quadrotor_elastic_load` takes a cable damper `c` (virtual work −c l̇ δl, Kotaru, Wu and
+  Sreenath, ACC 2017, eq. 7 and Remark 4), default 0, so the default equations are
+  unchanged; its golden file adds `c` (the stored states draw a random `c`, which changes
+  the stored values of the δl blocks only). `tests/test_systems_papers.py` compares it
+  with the paper's eqs. 9, 11, 13 and 14 at c = 0 and at random c > 0.
 - Three robots in `geomech.systems` (new module `geomech.systems.robots`), the
   unconstrained models of the Prototypes pages: `humanoid_floating` (ten bodies on ball
   joints with a floating pelvis, R³ × SO(3)¹⁰, 33 degrees of freedom), `hand` (a
@@ -23,7 +28,9 @@ All notable changes to `geomech` are recorded here. The format follows
   `tests/test_systems_papers.py` checks the derived equations against the equations of
   motion printed in each paper.
 - `three_link_walker`: the stance phase of the three-link walker of Bittner and Sreenath
-  (2020), S² × S² × S², 6 degrees of freedom, checked against the paper's Table 3. The
+  (2020), S² × S² × S², 6 degrees of freedom, checked against the paper's Table 3, with the
+  parameters of Grizzle, Abba and Plestan (2001) and the LQR example
+  `three_link_walker_balance`. The
   reaction mass pendulum of the same paper is not added: the paper does not print its
   Lagrangian.
 - `three_quadrotor_hose`: three quadrotors carrying a four-link hose (Kotaru and Sreenath,

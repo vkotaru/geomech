@@ -74,6 +74,7 @@ thrusts, N·m for moments and torques). Drift is the largest manifold constraint
 | `spacecraft_reaction_wheels_s1_slew` † | 9 | 6 | -0.371 | 0.72 | — | 1.05 | 10.15 s | 0.191 N·m | 7.0e-14 | yes |
 | `spacecraft_solar_arrays_slew` † | 13 | 10 | -0.281 | 0.73 | — | 1.44 | 13.52 s | 0.191 N·m | 1.3e-13 | yes |
 | `biped_3d_balance` | 12 | 12 | -0.882 | 0.21 | — | 0.145 | 1.87 s | 20.4 N·m | 6.9e-14 | yes |
+| `three_link_walker_balance` | 12 | 12 | -1.13 | 0.24 | — | 0.158 | 2.66 s | 27.7 N·m | 5.1e-14 | yes |
 | `rigid_body_pose` | 12 | 12 | -0.924 | 0.73 | 1.22 | 1.57 | 3.93 s | 3.16 N, 4.97 N·m | 5.6e-14 | yes |
 | `quadrotor_hover` | 12 | 12 | -0.924 | 0.71 | 1.87 | 1.05 | 3.78 s | 1.58 N, 4.76 N·m | 9.5e-14 | yes |
 | `quadrotor_offset_com_hover` | 12 | 12 | -0.923 | 0.68 | 1.22 | 0.785 | 3.64 s | 1.53 N, 3.23 N·m | 1.3e-13 | yes |
@@ -99,9 +100,8 @@ thrusts, N·m for moments and torques). Drift is the largest manifold constraint
 
 ### Notes per example
 
-- **Every system has an example.** Each of the 33 systems of `geomech.systems` other than
-  the three robots (`humanoid_floating`, `hand`, `six_joint_arm`) and `three_link_walker`
-  (below) has at least one example: `point_mass_hold`, `spring_mass_rest`, `planar_pendulum_inverted`,
+- **Every system has an example.** Each of the 34 systems of `geomech.systems` other than
+  the three robots (`humanoid_floating`, `hand`, `six_joint_arm`) has at least one example: `point_mass_hold`, `spring_mass_rest`, `planar_pendulum_inverted`,
   `double_planar_pendulum_inverted`, `particle_on_rotating_sphere_hold`,
   `heavy_top_inverted` and `multi_quadrotor_hose_hover` complete the set. The particle is
   held at the pole of a sphere spinning at Ω₀ = 2 rad/s, where the centrifugal term
@@ -120,13 +120,13 @@ thrusts, N·m for moments and torques). Drift is the largest manifold constraint
 - **Three quadrotors and a hose.** `three_quadrotor_hose_hover` holds the four-link hose
   in a W, every link 30° from the horizontal and the middle quadrotor at its centre; each
   free joint carries its weight on two link tensions m₁ g / (2 sin 30°).
-- **No example for `three_link_walker`.** Balancing on the stance foot (stance leg and
-  torso upright, swing leg 20° forward, uniform weights 100/1 as for `biped_3d_balance`)
-  is fully controllable (rank 12 of 12) with a Hurwitz closed loop (slowest eigenvalue
-  −1.13, minimum damping ratio 0.24), but from a start 5°, 25° and 8° off the nonlinear
-  closed loop diverges (peak hip input 5·10⁴ N·m); from half that start it converges
-  (settled in 2.8 s). Only the swing leg and the torso are actuated, through the paper's
-  q × τ inputs, so the stance leg is balanced through the coupling alone.
+- **Three-link walker balance.** `three_link_walker_balance` balances the walker on its
+  stance foot: stance leg and torso upright, swing leg 20° forward (u_eq gives the τ₂ that
+  holds it), weights 100/1 as for `biped_3d_balance`. Only the swing leg and the torso are
+  actuated, through the paper's q × τ inputs, so the stance leg is balanced through the
+  coupling alone. The design is fully controllable (rank 12 of 12, slowest eigenvalue
+  −1.13, minimum damping ratio 0.24). The start is 2.5°, 12.5° and 4° off; from twice
+  that start (5°, 25°, 8°) the nonlinear closed loop diverges (peak hip input 5·10⁴ N·m).
 - **Planar cart-pole.** `cart_planar_pendulum_inverted` is the in-plane run of the 3-D
   cart-pole on `cart_planar_pendulum` (R × S¹), with the same start (0.3 m, 10° tilt),
   weights, `R = 0.1` and horizon. Unlike the 3-D cart-pole, whose *linearization* is not

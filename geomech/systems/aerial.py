@@ -237,12 +237,16 @@ def quadrotor_elastic_load():
     """Quadrotor with a point-mass load on an elastic cable, on R³ × SO(3) × R × S².
 
     As ``quadrotor_suspended_load`` with the cable length l a configuration variable and
-    a linear spring of stiffness k and rest length l₀: ``x_Q = x_L − l q``,
+    a linear spring of stiffness k and rest length l₀ in parallel with a damper c:
+    ``x_Q = x_L − l q``,
     ``L = ½ m_Q ẋ_Q·ẋ_Q + ½ m_L ẋ_L·ẋ_L + ½ Ω·JΩ − m_Q g e₃·x_Q − m_L g e₃·x_L
-    − ½ k (l − l₀)²``, ``δW = f (R e₃)·(δx_L − δl q − l ξ × q) + M·η``, inputs ``[f, M]``.
-    The cable stays taut only while the spring is stretched (not enforced).
+    − ½ k (l − l₀)²``, ``δW = f (R e₃)·(δx_L − δl q − l ξ × q) + M·η − c l̇ δl``, inputs
+    ``[f, M]``. The damper is that of Kotaru, Wu and Sreenath (ACC 2017), eq. 7 and
+    Remark 4; its default is c = 0 (the paper gives no value), which leaves the
+    equations those of the undamped spring. The cable stays taut only while the spring is
+    stretched (not enforced).
     """
-    mQ, mL, g, k, l0 = getScalars("m_Q m_L g k l0", attr=["Constant"])
+    mQ, mL, g, k, l0, c = getScalars("m_Q m_L g k l0 c", attr=["Constant"])
     J = _inertia("J")
     e3 = Vector("e3", attr=["Constant"])
     l = Scalar("l")
@@ -260,7 +264,11 @@ def quadrotor_elastic_load():
         - mL * g * Dot(e3, xL)
         - HALF * k * (l - l0) * (l - l0)
     )
-    dW = Dot(xL.delta() - q * l.delta() - Cross(xi, q) * l, (R * e3) * f) + Dot(eta, M)
+    dW = (
+        Dot(xL.delta() - q * l.delta() - Cross(xi, q) * l, (R * e3) * f)
+        + Dot(eta, M)
+        - c * l.t_diff() * l.delta()
+    )
     q0 = unit([np.sin(0.5), 0.0, -np.cos(0.5)])
     return make_system(
         "quadrotor_elastic_load",
@@ -269,8 +277,25 @@ def quadrotor_elastic_load():
         dW,
         SystemVariables(scalars=[l], vectors=[xL, q], matrices=[R]),
         [f, M],
-        {"J": J_QUAD, "e3": E3, "g": 9.81, "k": 200.0, "l0": 1.0, "m_L": 0.3, "m_Q": 1.5},
-        Reference("check_eom", note="Point-mass load on an elastic cable."),
+        {
+            "J": J_QUAD,
+            "c": 0.0,
+            "e3": E3,
+            "g": 9.81,
+            "k": 200.0,
+            "l0": 1.0,
+            "m_L": 0.3,
+            "m_Q": 1.5,
+        },
+        Reference(
+            "kotaru2017dynamics",
+            section="§II, eqs. 7–14",
+            note=(
+                "Point-mass load on an elastic cable with a damper c (default 0); the"
+                " equations are compared with the paper's eqs. 9, 11, 13 and 14 in"
+                " tests/test_systems_papers.py."
+            ),
+        ),
         x0=dict(
             l=1.05,
             x_L=[0.0, 0.2, 0.5],
@@ -280,7 +305,7 @@ def quadrotor_elastic_load():
             omega_q=tangent(q0, [0.0, 1.0, 0.0]),
             **_hover_x0(),
         ),
-        symbols=dict(xL=xL, q=q, R=R, l=l, f=f, M=M, xQ=xQ),
+        symbols=dict(xL=xL, q=q, R=R, l=l, c=c, f=f, M=M, xQ=xQ),
         scene=_load_scene(R, xQ, xL),
     )
 
