@@ -46,6 +46,8 @@ EXPECTED = {
     "quadrotor_offset_com": 6,
     "quadrotor_suspended_load": 8,
     "quadrotor_elastic_load": 9,
+    "quadrotor_offset_load": 8,
+    "quadrotor_pulley_load": 9,
     "quadrotor_flexible_cable": 12,
     "multi_quadrotor_point_mass": 18,
     "multi_quadrotor_rigid_load": 21,

@@ -189,6 +189,28 @@ def hover(system, layout):
     return u
 
 
+def offset_hold(system, layout):
+    """:func:`hover` thrust and the moment ``M = m_L g r × e₃`` that cancels the moment of
+    the load's weight about the centre of mass when the load hangs straight down below a
+    level quadrotor."""
+    p = system.params
+    u = hover(system, layout)
+    u[layout.input_slices["M"]] = p["m_L"] * p["g"] * np.cross(p["r"], p["e3"])
+    return u
+
+
+def pulley_hold(system, layout):
+    """:func:`hover` thrust, the pulley torque that holds a hanging load at rest
+    (``τ = −r m_L g``, Zeng, Kotaru and Sreenath's eq. 16 with ``q = −e₃``) and the moment
+    ``M = τ e_p`` that cancels the pulley's reaction on the quadrotor."""
+    p = system.params
+    u = hover(system, layout)
+    tau = -p["m_L"] * p["g"] / p["1/r"]
+    u[layout.input_slices["\\tau"]] = tau
+    u[layout.input_slices["M"]] = tau * np.asarray(p["e_p"])
+    return u
+
+
 def level(system, layout):
     """The library's start with every quadrotor level and not rotating (attitudes
     ``R``, ``R1``, …, but not a load's ``R_L``): with :func:`hover` thrust and no moment
@@ -301,6 +323,22 @@ MODELS = [
     ),
     Page(
         "quadrotor_elastic_load", "Quadrotor with an elastic load", AERIAL, 6.0, x0=level, u=hover
+    ),
+    Page(
+        "quadrotor_offset_load",
+        "Quadrotor with a load hung from an offset",
+        AERIAL,
+        1.0,
+        x0=level,
+        u=offset_hold,
+    ),
+    Page(
+        "quadrotor_pulley_load",
+        "Quadrotor with a load on a pulley",
+        AERIAL,
+        6.0,
+        x0=level,
+        u=pulley_hold,
     ),
     Page(
         "quadrotor_flexible_cable",

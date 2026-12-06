@@ -285,6 +285,194 @@ def quadrotor_elastic_load():
     )
 
 
+#: The quadrotor inertia of Zeng and Sreenath (2019), Table II (offset paper).
+J_ZENG_OFFSET = frozen_array(np.diag([2.32e-3, 2.32e-3, 0.4e-3]))
+#: The quadrotor inertia of Zeng, Kotaru and Sreenath (2019), §V (pulley paper).
+J_ZENG_PULLEY = frozen_array(np.diag([2.32e-3, 2.32e-3, 4.0e-3]))
+
+
+@register("R³ × SO(3) × S²")
+def quadrotor_offset_load():
+    """Quadrotor with a point-mass load on a taut cable hung from a point offset from the
+    quadrotor's centre of mass, on R³ × SO(3) × S².
+
+    Load at x_L, cable direction q from the suspension point to the load, cable length l,
+    suspension point at the body-frame offset r from the centre of mass, so
+    ``x_Q = x_L − l q − R r``. ``L = ½ m_Q ẋ_Q·ẋ_Q + ½ Ω·JΩ + ½ m_L ẋ_L·ẋ_L
+    − m_Q g e₃·x_Q − m_L g e₃·x_L``, ``δW = f (R e₃)·δx_Q + M·η`` with
+    ``δx_Q = δx_L − l ξ × q − R η̂ r``, inputs ``[f, M]``. The model of Zeng and Sreenath
+    (2019), eqs. 1–4; the default parameters are their Table II.
+    """
+    mQ, mL, g, l = getScalars("m_Q m_L g l", attr=["Constant"])
+    J = _inertia("J")
+    e3 = Vector("e3", attr=["Constant"])
+    r = Vector("r", attr=["Constant"])
+    xL, q, R = Vector("x_L"), S2("q"), SO3("R")
+    Om, eta = R.get_tangent_vector(), R.get_variation_vector()
+    f, M = Scalar("f"), Vector("M")
+    xQ = xL - q * l - R * r
+    xS = xL - q * l  # the suspension point
+    vQ, vL = xQ.t_diff(), xL.t_diff()
+    L = (
+        HALF * mQ * Dot(vQ, vQ)
+        + HALF * Dot(Om, J * Om)
+        + HALF * mL * Dot(vL, vL)
+        - mQ * g * Dot(e3, xQ)
+        - mL * g * Dot(e3, xL)
+    )
+    dW = Dot(xQ.delta(), (R * e3) * f) + Dot(eta, M)
+    q0 = unit([np.sin(0.5), 0.0, -np.cos(0.5)])
+    return make_system(
+        "quadrotor_offset_load",
+        "R³ × SO(3) × S²",
+        L,
+        dW,
+        SystemVariables(vectors=[xL, q], matrices=[R]),
+        [f, M],
+        {
+            "J": J_ZENG_OFFSET,
+            "e3": E3,
+            "g": 9.81,
+            "l": 1.0,
+            "m_L": 0.087,
+            "m_Q": 0.5,
+            "r": np.array([0.05, 0.05, -0.05]),
+        },
+        Reference(
+            "zeng2019geometric",
+            section="§II-A, Appendix A",
+            note=(
+                "Cable hung from an offset r from the quadrotor's centre of mass; with r = 0"
+                " it is quadrotor_suspended_load. The derived equations are compared with the"
+                " paper's eqs. 7–11 in tests/test_systems_papers.py."
+            ),
+        ),
+        x0=dict(
+            x_L=[0.0, 0.2, 0.5],
+            q=q0,
+            x_L_dot=[0.2, -0.1, 0.3],
+            omega_q=tangent(q0, [0.0, 1.0, 0.0]),
+            **_hover_x0(),
+        ),
+        symbols=dict(
+            mQ=mQ, mL=mL, g=g, l=l, J=J, e3=e3, r=r, xL=xL, q=q, R=R, f=f, M=M, xQ=xQ, xS=xS
+        ),
+        scene=_load_scene(R, xQ, xL, rods=(xS,)),
+    )
+
+
+def _pulley_scene(R, xQ, xL):
+    load = _load_scene(R, xQ, xL)
+
+    def build(layout, s):
+        from geomech.viz import Cylinder, RigidBody
+
+        sc = load(layout, s)
+        sc.add(
+            RigidBody(R, xQ, Cylinder(0.03, 0.02, "x"), axes=False, color="link2", name="pulley")
+        )
+        return sc
+
+    return build
+
+
+@register("R³ × SO(3) × R × S²")
+def quadrotor_pulley_load():
+    """Quadrotor with a point-mass load on a cable wound on a pulley, the cable length a
+    configuration variable, on R³ × SO(3) × R × S².
+
+    The pulley (moment of inertia I_p about its shaft e_p, fixed in the body frame, radius
+    r) sits at the quadrotor's centre of mass; with r ≪ l the quadrotor is at
+    ``x_Q = x_L − l q``. ``L = ½ m_Q ẋ_Q·ẋ_Q + ½ m_L ẋ_L·ẋ_L + ½ Ω·JΩ + ½ I_p (l̇/r)²
+    − m_Q g e₃·x_Q − m_L g e₃·x_L``, ``δW = f (R e₃)·δx_Q + (M − τ e_p)·η + τ δl/r`` with
+    ``δx_Q = δx_L − δl q − l ξ × q``, inputs ``[f, M, τ]`` (τ the pulley torque, whose
+    reaction −τ e_p acts on the quadrotor). The parameter ``1/r`` is the inverse radius.
+    The model of Zeng, Kotaru and Sreenath (2019), eqs. 2–5; the default parameters are
+    those of their §V.
+    """
+    mQ, mL, g, Ip = getScalars("m_Q m_L g I_p", attr=["Constant"])
+    inv_r = Scalar("1/r", attr=["Constant"])
+    J = _inertia("J")
+    e3 = Vector("e3", attr=["Constant"])
+    ep = Vector("e_p", attr=["Constant"])
+    l = Scalar("l")
+    xL, q, R = Vector("x_L"), S2("q"), SO3("R")
+    xi = q.get_variation_vector()
+    Om, eta = R.get_tangent_vector(), R.get_variation_vector()
+    f, M, tau = Scalar("f"), Vector("M"), Scalar("\\tau")
+    xQ = xL - q * l
+    vQ, vL, ldot = xQ.t_diff(), xL.t_diff(), l.t_diff()
+    L = (
+        HALF * mQ * Dot(vQ, vQ)
+        + HALF * mL * Dot(vL, vL)
+        + HALF * Dot(Om, J * Om)
+        + HALF * Ip * inv_r * inv_r * ldot * ldot
+        - mQ * g * Dot(e3, xQ)
+        - mL * g * Dot(e3, xL)
+    )
+    dW = (
+        Dot(xL.delta() - q * l.delta() - Cross(xi, q) * l, (R * e3) * f)
+        + Dot(eta, M - ep * tau)
+        + tau * inv_r * l.delta()
+    )
+    q0 = unit([np.sin(0.5), 0.0, -np.cos(0.5)])
+    return make_system(
+        "quadrotor_pulley_load",
+        "R³ × SO(3) × R × S²",
+        L,
+        dW,
+        SystemVariables(scalars=[l], vectors=[xL, q], matrices=[R]),
+        [f, M, tau],
+        {
+            "1/r": 1.0 / 0.03,
+            "I_p": 3e-4,
+            "J": J_ZENG_PULLEY,
+            "e3": E3,
+            "e_p": np.array([1.0, 0.0, 0.0]),
+            "g": 9.81,
+            "m_L": 0.087,
+            "m_Q": 0.5,
+        },
+        Reference(
+            "zeng2019pulley",
+            section="§II, Appendix A",
+            note=(
+                "Cable length varied by a pulley torque; the kinematics take the pulley"
+                " radius r ≪ l (the paper's eq. 2). The derived equations are compared with"
+                " the paper's eqs. 8 and 10–13 in tests/test_systems_papers.py."
+            ),
+        ),
+        x0=dict(
+            l=1.0,
+            x_L=[0.0, 0.2, 0.5],
+            q=q0,
+            l_dot=0.1,
+            x_L_dot=[0.2, -0.1, 0.3],
+            omega_q=tangent(q0, [0.0, 1.0, 0.0]),
+            **_hover_x0(),
+        ),
+        symbols=dict(
+            mQ=mQ,
+            mL=mL,
+            g=g,
+            Ip=Ip,
+            inv_r=inv_r,
+            J=J,
+            e3=e3,
+            e_p=ep,
+            l=l,
+            xL=xL,
+            q=q,
+            R=R,
+            f=f,
+            M=M,
+            tau=tau,
+            xQ=xQ,
+        ),  # fmt: skip
+        scene=_pulley_scene(R, xQ, xL),
+    )
+
+
 @register("R³ × SO(3) × (S²)ⁿ")
 def quadrotor_flexible_cable(*, n_links: int = 3):
     """Quadrotor carrying a load on a flexible cable modelled as n rigid links, on
@@ -506,6 +694,8 @@ __all__ = [
     "quadrotor_offset_com",
     "quadrotor_suspended_load",
     "quadrotor_elastic_load",
+    "quadrotor_offset_load",
+    "quadrotor_pulley_load",
     "quadrotor_flexible_cable",
     "multi_quadrotor_point_mass",
     "multi_quadrotor_rigid_load",

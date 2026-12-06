@@ -15,6 +15,13 @@ All notable changes to `geomech` are recorded here. The format follows
   the hinge and gear constraints are added by the user). Each has default parameters, a
   scene, golden equations and the library's checks, plus tests of its equations against
   independent models (`tests/test_systems_robots.py`).
+- Two quadrotor-load systems from the literature, each with default parameters from its
+  paper, a scene, a model page and golden equations: `quadrotor_offset_load` (the cable
+  hung from a point offset from the centre of mass, R³ × SO(3) × S², 8 degrees of
+  freedom; Zeng and Sreenath, ACC 2019) and `quadrotor_pulley_load` (the cable length
+  driven by a pulley torque, R³ × SO(3) × R × S², 9; Zeng, Kotaru and Sreenath, ACC 2019).
+  `tests/test_systems_papers.py` checks the derived equations against the equations of
+  motion printed in each paper.
 
 ## [1.1.0] — 2026-11-17
 

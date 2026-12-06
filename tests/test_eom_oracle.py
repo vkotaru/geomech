@@ -295,6 +295,21 @@ def test_s1_eom_matches_euler_lagrange_residual(build):
 LIBRARY_SYSTEMS = ["humanoid_floating", "hand", "six_joint_arm"]
 
 
+#: Library systems taken from papers, pinned here as well (their equations are compared
+#: with the papers' in ``tests/test_systems_papers.py``).
+PAPER_SYSTEMS = ["quadrotor_offset_load", "quadrotor_pulley_load"]
+
+
+@pytest.mark.parametrize("name", PAPER_SYSTEMS)
+def test_library_paper_system_matches_euler_lagrange_residual(name):
+    from geomech.systems import get
+
+    s = get(name)
+    eom = compute_eom(s.L, s.dW, s.variables)
+    err = check_eom(s.L, s.dW, s.variables, eom, inputs=list(s.inputs))
+    assert err < TOL, f"{name}: worst relative error {err:.2e}"
+
+
 @pytest.mark.parametrize("name", LIBRARY_SYSTEMS)
 def test_library_robot_matches_euler_lagrange_residual(name):
     from geomech.systems import get
