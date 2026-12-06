@@ -307,6 +307,164 @@ def test_three_link_walker_bittner_sreenath_2020_table_3():
             assert err < TOL, f"{name}: q{i} equation {got} vs paper {ref} ({err:.1e})"
 
 
+def _walker_flight(env, xdd, coupling):
+    """The library's equations of ``three_link_walker_flight`` written from Table 3 of
+    Bittner and Sreenath (2020): ``E_i = −q_i × (…) + q_i × τ_i`` for the links and
+    ``E_x = −(…)`` for the foot, with the coefficients of the coupling to ẍ (and the x
+    equation) taken from *coupling*."""
+    m, mH, mT, g, l, L = (float(env[k]) for k in ("m", "m_H", "m_T", "g", "l", "L"))
+    e3 = vec(env, "e3")
+    q, qdd = {}, {}
+    for i in (1, 2, 3):
+        qi, wi = vec(env, f"q{i}"), vec(env, f"\\omega_{{q{i}}}")
+        wd = vec(env, f"\\frac{{d}}{{dt}}(\\omega_{{q{i}}})")
+        q[i], qdd[i] = qi, np.cross(wd, qi) + np.cross(wi, np.cross(wi, qi))
+    c = coupling(m, mH, mT, l, L)
+    tau2, tau3 = vec(env, "\\tau_2"), vec(env, "\\tau_3")
+    lhs = {
+        1: (1.25 * m + mH + mT) * l * l * qdd[1]
+        + 0.5 * m * l * l * qdd[2]
+        + mT * l * L * qdd[3]
+        + c["x1"] * xdd
+        + (1.5 * m + mH + mT) * g * l * e3,
+        2: 0.5 * m * l * l * qdd[1]
+        + 0.25 * m * l * l * qdd[2]
+        + c["x2"] * xdd
+        + 0.5 * m * g * l * e3,
+        3: mT * l * L * qdd[1] + mT * L * L * qdd[3] + c["x3"] * xdd + mT * g * L * e3,
+    }
+    ref = {i: -np.cross(q[i], lhs[i]) for i in (1, 2, 3)}
+    ref[2] = ref[2] + np.cross(q[2], tau2)
+    ref[3] = ref[3] + np.cross(q[3], tau3)
+    ref["x"] = -(
+        c["x1"] * qdd[1] + c["q2x"] * qdd[2] + c["q3x"] * qdd[3] + c["xx"] * xdd + c["g"] * g * e3
+    )
+    return q, ref
+
+
+def _compare_walker_flight(label, env, ref, q):
+    name = "three_link_walker_flight"
+    s, eom = derived(name)
+    keys = {str(s.symbols["x"].delta()): "x"}
+    keys.update({str(s.symbols[f"q{i}"].get_variation_vector()): i for i in (1, 2, 3)})
+    for key, (_, eq) in eom.items():
+        got = np.asarray(Evaluator(env=dict(env))(eq), float).reshape(3)
+        i = keys[key]
+        r = ref[i]
+        P = np.eye(3) if i == "x" else np.eye(3) - np.outer(q[i], q[i])
+        err = float(np.max(np.abs(P @ (got - r)))) / max(1.0, float(np.max(np.abs(r))))
+        what = f"{name} ({label})"
+        WORST[what] = max(WORST.get(what, 0.0), err)
+        assert err < TOL, f"{what}: equation {key} {got} vs {r} ({err:.1e})"
+
+
+def _printed_flight_coupling(m, mH, mT, l, L):
+    """The coefficients of Table 3 as printed (flight row)."""
+    return {
+        "x1": (1.75 * m + mH + 2 * mT) * l,
+        "x2": 0.75 * m * l,
+        "x3": 2 * mT * L,
+        "q2x": 0.75 * m * l + 0.5 * mT * L,
+        "q3x": 1.5 * mT * L,
+        "xx": 2.5 * m + mH + 4 * mT,
+        "g": 2 * m + mH + 2 * mT,
+    }
+
+
+def _corrected_flight_coupling(m, mH, mT, l, L):
+    """The same coefficients from the bodies of the paper's figure, the stance foot at x:
+    total mass ``M = 2m + m_H + m_T``, first moments about the foot along q₁
+    ``(3/2 m + m_H + m_T) l``, along q₂ (about the hip) ``½ m l``, along q₃ ``m_T L``."""
+    return {
+        "x1": (1.5 * m + mH + mT) * l,
+        "x2": 0.5 * m * l,
+        "x3": mT * L,
+        "q2x": 0.5 * m * l,
+        "q3x": mT * L,
+        "xx": 2 * m + mH + mT,
+        "g": 2 * m + mH + mT,
+    }
+
+
+def test_three_link_walker_flight_table_3_at_zero_foot_acceleration():
+    """Bittner and Sreenath (2020), Table 3, three-link walker flight dynamics, the link
+    equations as printed:
+    ``q₁ × ((5/4 m + m_h + m_t) l² q̈₁ + ½ m l² q̈₂ + m_t l L q̈₃ + (7/4 m + m_h + 2m_t) l ẍ
+    + (3/2 m + m_h + m_t) l g e₃) = 0``,
+    ``q₂ × (½ m l² q̈₁ + ¼ m l² q̈₂ + ¾ m l ẍ + ½ m l g e₃) = q₂ × τ₂``,
+    ``q₃ × (m_t l L q̈₁ + m_t L² q̈₃ + 2m_t L ẍ + m_t L g e₃) = q₃ × τ₃``.
+
+    At ẍ = 0 these are compared exactly as printed (the coefficients of q̈ and of gravity
+    are those of the stance model, and right); the coefficients of ẍ and the x equation
+    are wrong as printed, see the next test."""
+    name = "three_link_walker_flight"
+    s, _ = derived(name)
+    key = acc_key(s.symbols["x"])
+    for env in states(name, dict(s.params)):
+        env[key] = np.zeros((3, 1))
+        q, ref = _walker_flight(env, np.zeros(3), _printed_flight_coupling)
+        _compare_links_only(name, env, ref, q)
+
+
+def _compare_links_only(name, env, ref, q):
+    s, eom = derived(name)
+    for i in (1, 2, 3):
+        eq = eom[str(s.symbols[f"q{i}"].get_variation_vector())][1]
+        got = np.asarray(Evaluator(env=dict(env))(eq), float).reshape(3)
+        P = np.eye(3) - np.outer(q[i], q[i])
+        err = float(np.max(np.abs(P @ (got - ref[i])))) / max(1.0, float(np.max(np.abs(ref[i]))))
+        what = f"{name} (printed, ẍ = 0)"
+        WORST[what] = max(WORST.get(what, 0.0), err)
+        assert err < TOL, f"{what}: q{i} equation {got} vs {ref[i]} ({err:.1e})"
+
+
+def test_three_link_walker_flight_table_3_coupling_corrected():
+    """Bittner and Sreenath (2020), Table 3, flight row, with the coupling to the foot
+    acceleration ẍ corrected. As printed, the row cannot be the Euler–Lagrange equations of
+    any Lagrangian of these bodies: the gravity term of the x equation,
+    ``(2m + m_h + 2m_t) g e₃``, is not the total weight ``(2m + m_h + m_t) g e₃``, and the
+    printed coupling is not symmetric (ẍ appears in the q₂ equation with ``¾ m l`` but q̈₂
+    in the x equation with ``¾ m l + ½ m_t L``; in the q₃ equation with ``2 m_t L`` but q̈₃
+    in the x equation with ``3/2 m_t L``). Derived from the bodies of the paper's figure
+    with x the stance foot (``_corrected_flight_coupling``), the coefficients are:
+
+    ===================  ===========================  ========================
+    term                 printed                      corrected
+    ===================  ===========================  ========================
+    q₁ eq., ẍ            (7/4 m + m_h + 2m_t) l       (3/2 m + m_h + m_t) l
+    q₂ eq., ẍ            ¾ m l                        ½ m l
+    q₃ eq., ẍ            2 m_t L                      m_t L
+    x eq., q̈₁            (7/4 m + m_h + 2m_t) l       (3/2 m + m_h + m_t) l
+    x eq., q̈₂            ¾ m l + ½ m_t L              ½ m l
+    x eq., q̈₃            3/2 m_t L                    m_t L
+    x eq., ẍ             5/2 m + m_h + 4m_t           2m + m_h + m_t
+    x eq., g e₃          2m + m_h + 2m_t              2m + m_h + m_t
+    ===================  ===========================  ========================
+
+    The library's equations are compared with the printed row with these corrections, at
+    random states and accelerations."""
+    name = "three_link_walker_flight"
+    s, _ = derived(name)
+    for env in states(name, dict(s.params)):
+        xdd = vec(env, acc_key(s.symbols["x"]))
+        q, ref = _walker_flight(env, xdd, _corrected_flight_coupling)
+        _compare_walker_flight("corrected coupling", env, ref, q)
+
+
+def test_three_link_walker_flight_printed_coupling_differs():
+    """The printed coupling of Table 3 (flight row) is not what the bodies give: at a
+    nonzero foot acceleration the library's equations differ from the row as printed (see
+    ``test_three_link_walker_flight_table_3_coupling_corrected``)."""
+    name = "three_link_walker_flight"
+    s, _ = derived(name)
+    env = next(states(name, dict(s.params)))
+    xdd = vec(env, acc_key(s.symbols["x"]))
+    q, ref = _walker_flight(env, xdd, _printed_flight_coupling)
+    with pytest.raises(AssertionError):
+        _compare_walker_flight("printed", env, ref, q)
+    WORST.pop(f"{name} (printed)", None)
+
+
 # ---------------------------------------------------------------------------
 # Kotaru and Sreenath (2020): quadrotors carrying a flexible hose
 # ---------------------------------------------------------------------------

@@ -548,6 +548,24 @@ class Model:
             (u["\\tau_3"], lambda c: c["q3"]),
         ]
 
+    def three_link_walker_flight(self, n):
+        # as three_link_walker with the stance foot at x instead of the origin
+        def pts(c, t):
+            l = self.v("l")
+            hip = c["x"] + l * c["q1"]
+            return [
+                (self.v("m"), c["x"] + 0.5 * l * c["q1"]),
+                (self.v("m_H"), hip),
+                (self.v("m"), hip + 0.5 * l * c["q2"]),
+                (self.v("m_T"), hip + self.v("L") * c["q3"]),
+            ]
+
+        self.points = pts
+        self.forces = lambda c, u: [
+            (u["\\tau_2"], lambda c: c["q2"]),
+            (u["\\tau_3"], lambda c: c["q3"]),
+        ]
+
     # ---- robots
     def humanoid_floating(self, n):
         """Ten boxes on ball joints, positions built outward from the pelvis centre of mass

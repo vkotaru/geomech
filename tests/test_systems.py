@@ -43,6 +43,7 @@ EXPECTED = {
     "spacecraft_solar_arrays": 8,
     "biped_3d": 6,
     "three_link_walker": 6,
+    "three_link_walker_flight": 9,
     "quadrotor": 6,
     "quadrotor_offset_com": 6,
     "quadrotor_suspended_load": 8,

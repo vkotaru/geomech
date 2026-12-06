@@ -101,7 +101,9 @@ thrusts, N·m for moments and torques). Drift is the largest manifold constraint
 ### Notes per example
 
 - **Every system has an example.** Each of the 34 systems of `geomech.systems` other than
-  the three robots (`humanoid_floating`, `hand`, `six_joint_arm`) has at least one example: `point_mass_hold`, `spring_mass_rest`, `planar_pendulum_inverted`,
+  the three robots (`humanoid_floating`, `hand`, `six_joint_arm`) and
+  `three_link_walker_flight` (a free fall: nothing acts on the foot, so there is no
+  equilibrium to stabilize) has at least one example: `point_mass_hold`, `spring_mass_rest`, `planar_pendulum_inverted`,
   `double_planar_pendulum_inverted`, `particle_on_rotating_sphere_hold`,
   `heavy_top_inverted` and `multi_quadrotor_hose_hover` complete the set. The particle is
   held at the pole of a sphere spinning at Ω₀ = 2 rad/s, where the centrifugal term
