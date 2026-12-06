@@ -24,6 +24,8 @@
 | `quadrotor_offset_com_hover` | 12 | 12 | -0.923 | 0.68 | 1.22 | 0.785 | 3.64 s | 1.53 N, 3.23 N·m | 1.3e-13 | yes |
 | `quadrotor_suspended_load_hover` | 16 | 16 | -0.596 | 0.36 | 0.781 | 0.92 | 4.49 s | 0.761 N, 2.33 N·m | 7.3e-14 | yes |
 | `quadrotor_elastic_load_hover` | 18 | 18 | -0.596 | 0.04 | 0.473 | 0.406 | 4.23 s | 2.51 N, 0.752 N·m | 9.7e-14 | yes |
+| `quadrotor_offset_load_hover` | 16 | 16 | -1 | 0.38 | 0.781 | 0.92 | 4.24 s | 0.525 N, 2.04 N·m | 3.1e-14 | yes |
+| `quadrotor_pulley_load_hover` | 18 | 18 | -1 | 0.36 | 0.806 | 0.92 | 4.30 s | 0.562 N, 2.01 N·m | 5.5e-14 | yes |
 | `quadrotor_flexible_cable_hover` | 24 | 24 | -0.166 | 0.01 | 0.374 | 0.203 | 21.70 s | 0.12 N, 0.808 N·m | 1.4e-13 | yes |
 | `multi_quadrotor_point_mass_hover` | 36 | 36 | -0.45 | 0.48 | 0.412 | 0.139 | 6.79 s | 0.221 N, 0.276 N·m | 1.5e-13 | yes |
 | `multi_quadrotor_rigid_load_hover` | 42 | 42 | -0.438 | 0.17 | 0.412 | 0.281 | 6.81 s | 0.143 N, 0.321 N·m | 1.3e-13 | yes |

@@ -1,0 +1,50 @@
+{
+ "name": "quadrotor_offset_load_hover",
+ "system": "quadrotor_offset_load",
+ "kwargs": {},
+ "description": "Hover with the cable hung from the offset r below the level quadrotor and the load straight below the suspension point; thrust (m_Q + m_L) g and the constant moment M = m_L g r \u00d7 e\u2083 (from u_eq) that balances the cable's pull at the offset. The load starts 0.78 m away, swung 0.5 rad, the quadrotor yawed 45\u00b0.",
+ "notes": "",
+ "stabilizable": true,
+ "equilibrium_residual": 3.0847722388069225e-16,
+ "u_eq": [
+  5.758470000000002,
+  0.04267349999999983,
+  -0.04267349999999982,
+  0.0
+ ],
+ "n_reduced": 16,
+ "dropped": [],
+ "controllability_rank": 16,
+ "uncontrollable_eigenvalues": [],
+ "closed_loop_max_real": -1.0000000457875113,
+ "closed_loop_min_damping": 0.3770624322899578,
+ "closed_loop_fastest": 2506.2381942929305,
+ "library_lqr": true,
+ "horizon": 10.0,
+ "dt": 0.001,
+ "derive_seconds": 0.03346989210695028,
+ "initial_error": {
+  "position": 0.7810249675906654,
+  "attitude": 0.9197805009493921,
+  "velocity": 0.0
+ },
+ "simulate_seconds": 7.93644995498471,
+ "final_normalized_error": 6.33666843020777e-05,
+ "max_normalized_error": 1.0,
+ "settling_time": 4.24,
+ "converged": true,
+ "peak_inputs": {
+  "f": {
+   "peak_deviation": 0.5245516951996576,
+   "peak_abs": 6.1422077262644255,
+   "unit": "N"
+  },
+  "M": {
+   "peak_deviation": 2.0402618111539517,
+   "peak_abs": 2.0829353111539515,
+   "unit": "N\u00b7m"
+  }
+ },
+ "constraint_drift": 3.072888903449568e-14,
+ "energy_change": -1.1290659315998415
+}

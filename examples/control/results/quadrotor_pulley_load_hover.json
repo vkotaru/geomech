@@ -1,0 +1,56 @@
+{
+ "name": "quadrotor_pulley_load_hover",
+ "system": "quadrotor_pulley_load",
+ "kwargs": {},
+ "description": "Hover with the cable at the paper's length l = 1 m, held by the pulley torque \u03c4 = \u2212r m_L g (from u_eq) and the moment M = \u03c4 e_p that cancels its reaction; the load starts 0.78 m away, swung 0.5 rad, the cable 0.2 m longer, the quadrotor yawed 45\u00b0.",
+ "notes": "",
+ "stabilizable": true,
+ "equilibrium_residual": 4.627158358210386e-16,
+ "u_eq": [
+  5.758469999999997,
+  -0.025604100000001132,
+  6.938893903907228e-18,
+  0.0,
+  -0.025604099999999963
+ ],
+ "n_reduced": 18,
+ "dropped": [],
+ "controllability_rank": 18,
+ "uncontrollable_eigenvalues": [],
+ "closed_loop_max_real": -1.0000000161468108,
+ "closed_loop_min_damping": 0.35697824115716065,
+ "closed_loop_fastest": 614.365417390663,
+ "library_lqr": true,
+ "horizon": 10.0,
+ "dt": 0.001,
+ "derive_seconds": 0.0279506070073694,
+ "initial_error": {
+  "position": 0.806225774829855,
+  "attitude": 0.9197805009493921,
+  "velocity": 0.0
+ },
+ "simulate_seconds": 6.167433185968548,
+ "final_normalized_error": 6.220366676856053e-05,
+ "max_normalized_error": 1.0,
+ "settling_time": 4.3,
+ "converged": true,
+ "peak_inputs": {
+  "f": {
+   "peak_deviation": 0.5617492376648228,
+   "peak_abs": 6.2231024785369815,
+   "unit": "N"
+  },
+  "M": {
+   "peak_deviation": 2.005984475146348,
+   "peak_abs": 2.005984475146348,
+   "unit": "N\u00b7m"
+  },
+  "\\tau": {
+   "peak_deviation": 0.2836793875195742,
+   "peak_abs": 0.25807528751957426,
+   "unit": "N\u00b7m"
+  }
+ },
+ "constraint_drift": 5.5147385540437797e-14,
+ "energy_change": -1.9903666089830248
+}
