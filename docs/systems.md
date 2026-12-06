@@ -70,6 +70,7 @@ below. A test checks that this table is `geomech.systems.systems_table()`.
 | `spacecraft_solar_arrays` | SO(3) × (S¹)³ × (S¹)² | 8 | — | — |
 | `biped_3d` | SO(3) × SO(3) | 6 | — | — |
 | `three_link_walker` | S² × S² × S² | 6 | Bittner, Sreenath (2020) §4.2, Table 3 | — |
+| `three_link_walker_flight` | R³ × S² × S² × S² | 9 | Bittner, Sreenath (2020) §4.2, Table 3 | — |
 | `quadrotor` | R³ × SO(3) | 6 | Lee, Leok, McClamroch (2010) | — |
 | `quadrotor_offset_com` | R³ × SO(3) | 6 | — | — |
 | `quadrotor_suspended_load` | R³ × SO(3) × S² | 8 | Sreenath, Lee, Kumar (2013) | — |
@@ -107,6 +108,7 @@ Each system except the three robots has a model page, listed under
 [`spacecraft_reaction_wheels_s1`](models/spacecraft_reaction_wheels_s1.md),
 [`spacecraft_solar_arrays`](models/spacecraft_solar_arrays.md), [`biped_3d`](models/biped_3d.md),
 [`three_link_walker`](models/three_link_walker.md),
+[`three_link_walker_flight`](models/three_link_walker_flight.md),
 [`quadrotor`](models/quadrotor.md), [`quadrotor_offset_com`](models/quadrotor_offset_com.md),
 [`quadrotor_suspended_load`](models/quadrotor_suspended_load.md),
 [`quadrotor_elastic_load`](models/quadrotor_elastic_load.md),
@@ -177,7 +179,12 @@ Bittner and Sreenath (2020), Table 3, and the three-quadrotor hose (`three_quadr
 (the walker's stance dynamics in Table 3; the hose's eqs. 5, 6 and 14). The walker paper
 gives no parameter values (the defaults are those of the three-link biped of Grizzle, Abba
 and Plestan, IEEE TAC 2001, §IV-D), and its printed kinetic and potential energies have slips that its
-equations of motion do not carry (see the model page). The reaction mass pendulum of the
+equations of motion do not carry (see the model page). `three_link_walker_flight` is the
+flight phase of the same paper (the stance foot free in R³); its printed coupling to the
+foot acceleration and its foot equation are wrong as printed (they are not the
+Euler–Lagrange equations of any Lagrangian of these bodies), so the test compares the
+link equations as printed at zero foot acceleration and the rest with the coefficients
+derived from the bodies (see the model page). The reaction mass pendulum of the
 same paper is not in the library: the paper does not print its Lagrangian (it refers to
 Sanyal and Goswami), and its printed equations cannot be matched without guessing one.
 `quadrotor_elastic_load` carries the damper $c$ of Kotaru, Wu and Sreenath (2017,

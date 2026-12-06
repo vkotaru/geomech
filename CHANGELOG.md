@@ -33,6 +33,11 @@ All notable changes to `geomech` are recorded here. The format follows
   `three_link_walker_balance`. The
   reaction mass pendulum of the same paper is not added: the paper does not print its
   Lagrangian.
+- `three_link_walker_flight`: the flight phase of the same walker, the stance foot free in
+  R³ (R³ × S² × S² × S², 9 degrees of freedom). The paper's printed flight equations have
+  wrong coupling coefficients and foot equation (and give 10 degrees of freedom); the test
+  compares the link equations as printed at zero foot acceleration and the rest with the
+  coefficients derived from the bodies. No LQR example: the walker falls freely.
 - `three_quadrotor_hose`: three quadrotors carrying a four-link hose (Kotaru and Sreenath,
   IFAC 2020, attachment set {0, 2, 4}), R³ × (S²)⁴ × SO(3)³, 20 degrees of freedom,
   checked against the paper's eqs. 5, 6 and 14; `multi_quadrotor_hose` is unchanged. The

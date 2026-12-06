@@ -59,6 +59,7 @@ from geomech.systems.multibody import (
     spacecraft_reaction_wheels_s1,
     spacecraft_solar_arrays,
     three_link_walker,
+    three_link_walker_flight,
 )
 from geomech.systems.rigid import (
     double_rigid_pendulum,
@@ -115,6 +116,7 @@ __all__ = [
     "spacecraft_solar_arrays",
     "biped_3d",
     "three_link_walker",
+    "three_link_walker_flight",
     "quadrotor",
     "quadrotor_offset_com",
     "quadrotor_suspended_load",

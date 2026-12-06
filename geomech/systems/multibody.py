@@ -665,10 +665,105 @@ def three_link_walker():
     )
 
 
+@register("R³ × S² × S² × S²")
+def three_link_walker_flight():
+    """Flight phase of the three-link walker on R³ × S² × S² × S², the model of Bittner and
+    Sreenath (2020), Table 3 ("3 Link Walker Flight Dynamics").
+
+    ``three_link_walker`` with the stance foot free: x is the position of the stance foot
+    (the paper's figure), so the hip is at ``x_H = x + l q₁``, the stance-leg mass at
+    ``x + ½ l q₁``, the swing-leg mass at ``x_H + ½ l q₂`` and the torso mass at
+    ``x_H + L q₃``. ``L = Σ ½ mᵢ ẋᵢ·ẋᵢ − g e₃·Σ mᵢ xᵢ`` over the four masses,
+    ``δW = τ₂·δq₂ + τ₃·δq₃`` (the moments ``q_i × τ_i``, as in the stance model), inputs
+    ``[τ₂, τ₃]``. The walker falls freely: there is no force on x and no equilibrium.
+    Defaults as ``three_link_walker`` (Grizzle, Abba and Plestan, IEEE TAC 2001, §IV-D).
+    """
+    x = Vector("x")
+    q1, q2, q3 = S2("q1"), S2("q2"), S2("q3")
+    xi2, xi3 = q2.get_variation_vector(), q3.get_variation_vector()
+    m, mH, mT, g, l, Lt = getScalars("m m_H m_T g l L", attr=["Constant"])
+    e3 = Vector("e3", attr=["Constant"])
+    tau2, tau3 = Vector("\\tau_2"), Vector("\\tau_3")
+    xH = x + q1 * l
+    x1 = x + q1 * l * HALF
+    x2 = xH + q2 * l * HALF
+    xT = xH + q3 * Lt
+    L = None
+    for mass, p in ((m, x1), (mH, xH), (m, x2), (mT, xT)):
+        v = p.t_diff()
+        term = HALF * mass * Dot(v, v) - mass * g * Dot(e3, p)
+        L = term if L is None else L + term
+    dW = Dot(tau2, Cross(xi2, q2)) + Dot(tau3, Cross(xi3, q3))
+    swing_foot = xH + q2 * l
+    params = {"m": 5.0, "m_H": 15.0, "m_T": 10.0, "g": 9.81, "l": 1.0, "L": 0.5, "e3": E3}
+
+    def scene(layout, s):
+        from geomech.viz import PointMass, Rod, Scene, Trace
+
+        sc = Scene(layout)
+        sc.add(Rod(x, xH, radius=0.03, color="link1", name="stance leg"))
+        sc.add(Rod(xH, swing_foot, radius=0.03, color="link2", name="swing leg"))
+        sc.add(Rod(xH, xT, radius=0.03, color="cable", name="torso"))
+        sc.add(PointMass(xH, radius=0.09, color="load", name="hip"))
+        sc.add(PointMass(xT, radius=0.08, color="load", name="torso mass"))
+        sc.add(PointMass(x1, radius=0.05, name="stance leg mass"))
+        sc.add(PointMass(x2, radius=0.05, name="swing leg mass"))
+        sc.add(Trace(xH, name="hip path"))
+        return sc
+
+    q1_0 = unit([np.sin(0.15), 0.0, np.cos(0.15)])
+    q2_0 = unit([np.sin(0.3), 0.0, -np.cos(0.3)])
+    q3_0 = unit([-np.sin(0.1), 0.05, np.cos(0.1)])
+    return make_system(
+        "three_link_walker_flight",
+        "R³ × S² × S² × S²",
+        L,
+        dW,
+        SystemVariables(vectors=[x, q1, q2, q3]),
+        [tau2, tau3],
+        params,
+        Reference(
+            "bittner2020symbolic",
+            section="§4.2, Table 3",
+            note=(
+                "Flight phase; x is the stance foot. The paper's printed flight equations"
+                " have wrong coupling coefficients (see tests/test_systems_papers.py)."
+                " Default parameters from Grizzle, Abba and Plestan (IEEE TAC 2001), §IV-D,"
+                " p. 58."
+            ),
+        ),
+        x0={
+            "x": [0.0, 0.0, 0.2],
+            "x_dot": [1.0, 0.0, 3.0],
+            "q1": q1_0,
+            "q2": q2_0,
+            "q3": q3_0,
+            "omega_q1": tangent(q1_0, [0.0, -0.6, 0.0]),
+            "omega_q2": tangent(q2_0, [0.0, 1.2, 0.1]),
+            "omega_q3": tangent(q3_0, [0.1, 0.3, 0.0]),
+        },
+        symbols=dict(
+            x=x,
+            q1=q1,
+            q2=q2,
+            q3=q3,
+            xH=xH,
+            x1=x1,
+            x2=x2,
+            xT=xT,
+            swing_foot=swing_foot,
+            tau2=tau2,
+            tau3=tau3,
+        ),  # fmt: skip
+        scene=scene,
+    )
+
+
 __all__ = [
     "spacecraft_reaction_wheels",
     "spacecraft_reaction_wheels_s1",
     "spacecraft_solar_arrays",
     "biped_3d",
     "three_link_walker",
+    "three_link_walker_flight",
 ]

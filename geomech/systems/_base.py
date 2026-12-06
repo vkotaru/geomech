@@ -214,6 +214,7 @@ ORDER = (
     "spacecraft_solar_arrays",
     "biped_3d",
     "three_link_walker",
+    "three_link_walker_flight",
     "quadrotor",
     "quadrotor_offset_com",
     "quadrotor_suspended_load",

@@ -59,7 +59,8 @@ Multibody systems: ``geomech.systems.multibody``
 
 .. automodule:: geomech.systems.multibody
    :members: spacecraft_reaction_wheels, spacecraft_reaction_wheels_s1,
-             spacecraft_solar_arrays, biped_3d, three_link_walker
+             spacecraft_solar_arrays, biped_3d, three_link_walker,
+             three_link_walker_flight
 
 Robots: ``geomech.systems.robots``
 ----------------------------------

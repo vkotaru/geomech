@@ -301,6 +301,7 @@ PAPER_SYSTEMS = [
     "quadrotor_offset_load",
     "quadrotor_pulley_load",
     "three_link_walker",
+    "three_link_walker_flight",
     "three_quadrotor_hose",
 ]
 
