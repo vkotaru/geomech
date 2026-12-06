@@ -73,6 +73,8 @@ below. A test checks that this table is `geomech.systems.systems_table()`.
 | `quadrotor_offset_com` | R³ × SO(3) | 6 | — | — |
 | `quadrotor_suspended_load` | R³ × SO(3) × S² | 8 | Sreenath, Lee, Kumar (2013) | — |
 | `quadrotor_elastic_load` | R³ × SO(3) × R × S² | 9 | — | — |
+| `quadrotor_offset_load` | R³ × SO(3) × S² | 8 | Zeng, Sreenath (2019) §II-A, Appendix A | — |
+| `quadrotor_pulley_load` | R³ × SO(3) × R × S² | 9 | Zeng, Kotaru, Sreenath (2019) §II, Appendix A | — |
 | `quadrotor_flexible_cable(n_links=…)` | R³ × SO(3) × (S²)ⁿ | 12 | — | — |
 | `multi_quadrotor_point_mass(n_quads=…)` | R³ × (SO(3) × S²)ⁿ | 18 | — | — |
 | `multi_quadrotor_rigid_load(n_quads=…)` | R³ × SO(3) × (SO(3) × S²)ⁿ | 21 | — | — |
@@ -105,6 +107,8 @@ Each system up to `multi_quadrotor_hose` has a model page, listed under
 [`quadrotor`](models/quadrotor.md), [`quadrotor_offset_com`](models/quadrotor_offset_com.md),
 [`quadrotor_suspended_load`](models/quadrotor_suspended_load.md),
 [`quadrotor_elastic_load`](models/quadrotor_elastic_load.md),
+[`quadrotor_offset_load`](models/quadrotor_offset_load.md),
+[`quadrotor_pulley_load`](models/quadrotor_pulley_load.md),
 [`quadrotor_flexible_cable`](models/quadrotor_flexible_cable.md),
 [`multi_quadrotor_point_mass`](models/multi_quadrotor_point_mass.md),
 [`multi_quadrotor_rigid_load`](models/multi_quadrotor_rigid_load.md),
@@ -147,6 +151,21 @@ test compares the derived equations with; `n_link_spherical_chain` is compared w
 eq. 5.71 at `n_links=2` only. For the quadrotor and the quadrotor with a suspended load the
 source is the paper the model is taken from (`lee2010geometric`, `sreenath2013geometric`;
 $e_3$ points up here, down in the first); their equations are not compared with the papers.
+The quadrotor with a load hung from an offset (`quadrotor_offset_load`, `zeng2019geometric`)
+and from a pulley (`quadrotor_pulley_load`, `zeng2019pulley`) are taken from the papers of
+Zeng, (Kotaru) and Sreenath (2019), with their Lagrangians, inputs and default parameters;
+`tests/test_systems_papers.py` checks that the accelerations given by each paper's
+equations of motion (offset: eqs. 7–11; pulley: eqs. 8 and 10–13) satisfy the derived
+equations. The table's last column, which lists the closed forms of Lee et al. that
+`tests/test_systems_book.py` compares, shows "—" for them; their `Reference.note` names
+the compared equations. The pulley model keeps the paper's
+assumption that the pulley radius is small next to the cable length ($x_Q = x_L - l q$) and
+takes the inverse radius `1/r` as its parameter. In the offset paper the appendix's
+intermediate equation for $\dot\Omega$ (eq. 47) lacks the term
+$-m_Q \hat r (\hat\Omega^2 + \dot{\hat\Omega}) r$ (its eq. 44 drops $R\hat\Omega r$ from $v_Q$),
+and its virtual work writes $\delta x_Q = \delta x_L + \delta R\, r - L \delta q$ where eq. 1 gives
+$-\delta R\, r$; the equations of motion of the main text (eqs. 7–11) are right and are the
+ones compared.
 A "—" in the last column means no closed form is compared: the equations are verified by
 the numerical check ([Numeric verification](numeric-verification.md)) and the Lagrangian by
 the independent model below.

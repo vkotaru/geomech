@@ -430,6 +430,32 @@ class Model:
         self._quad_load(lambda c: c["l"])
         self.springs = lambda c: 0.5 * self.v("k") * (c["l"] - self.v("l0")) ** 2
 
+    def quadrotor_offset_load(self, n):
+        # the cable hangs from the suspension point S = x_Q + R r (r fixed in the body),
+        # the load at S + l q, the thrust at the centre of mass x_Q
+        def xQ(c):
+            return c["x_L"] - self.v("l") * c["q"] - c["R"] @ self.v("r")
+
+        self.points = lambda c, t: [(self.v("m_Q"), xQ(c)), (self.v("m_L"), c["x_L"])]
+        self.bodies = [(self.v("J"), "\\Omega_{R}")]
+        self.forces = self._thrust("R", xQ)
+        self.body_moment(("M", "R"))
+
+    def quadrotor_pulley_load(self, n):
+        # a pulley of inertia I_p and radius r at the centre of mass winds the cable: its
+        # spin rate is l̇/r (½ I_p (l̇/r)²); the pulley torque τ does the work τ δl/r and
+        # its reaction −τ e_p (e_p the shaft, fixed in the body) acts on the quadrotor
+        self._quad_load(lambda c: c["l"])
+        inv_r = self.v("1/r")
+
+        def extra_T(cp, cm):
+            rate = (cp["l"] - cm["l"]) / (2 * H) * inv_r
+            return 0.5 * self.v("I_p") * rate**2
+
+        self.extra_T = extra_T
+        self.moments = lambda u: [(u["M"] - u["\\tau"] * self.v("e_p"), "R")]
+        self.scalar_forces = lambda u: [(u["\\tau"] * inv_r, "l")]
+
     def quadrotor_flexible_cable(self, n):
         chain = self._chain(n, origin="x_Q")
         self.points = lambda c, t: [(self.v("m_Q"), c["x_Q"]), *chain(c, t)]

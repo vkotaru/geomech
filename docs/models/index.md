@@ -56,6 +56,8 @@ quadrotor
 quadrotor_offset_com
 quadrotor_suspended_load
 quadrotor_elastic_load
+quadrotor_offset_load
+quadrotor_pulley_load
 quadrotor_flexible_cable
 multi_quadrotor_point_mass
 multi_quadrotor_rigid_load

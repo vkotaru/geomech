@@ -217,6 +217,8 @@ ORDER = (
     "quadrotor_offset_com",
     "quadrotor_suspended_load",
     "quadrotor_elastic_load",
+    "quadrotor_offset_load",
+    "quadrotor_pulley_load",
     "quadrotor_flexible_cable",
     "multi_quadrotor_point_mass",
     "multi_quadrotor_rigid_load",
@@ -368,6 +370,8 @@ CITATIONS = {
     "lee2018global": "Lee et al.",
     "lee2010geometric": "Lee, Leok, McClamroch (2010)",
     "sreenath2013geometric": "Sreenath, Lee, Kumar (2013)",
+    "zeng2019geometric": "Zeng, Sreenath (2019)",
+    "zeng2019pulley": "Zeng, Kotaru, Sreenath (2019)",
     "elementary": "elementary",
     "check_eom": "—",
 }
