@@ -12,10 +12,20 @@ from __future__ import annotations
 
 import numpy as np
 
-from geomech.core.base import SO3, I, Matrix, Scalar, Vector, ZeroVector, getScalars
+from geomech.core.base import S2, SO3, I, Matrix, Scalar, Vector, ZeroVector, getScalars
 from geomech.core.operations import Cross, Dot, MVMul, Transpose
 from geomech.dynamics.variables import SystemVariables
-from geomech.systems._base import E3, HALF, Reference, frozen_array, make_system, register, rot
+from geomech.systems._base import (
+    E3,
+    HALF,
+    Reference,
+    frozen_array,
+    make_system,
+    register,
+    rot,
+    tangent,
+    unit,
+)
 
 LEE = "lee2018global"
 
@@ -556,9 +566,106 @@ def biped_3d():
     )
 
 
+@register("S² × S² × S²")
+def three_link_walker():
+    """Stance phase of the three-link walker (two legs and a torso) on S² × S² × S², the
+    model of Bittner and Sreenath (2020), Table 3.
+
+    The stance foot is a spherical joint at the origin. Unit vectors: q₁ from the stance foot
+    to the hip, q₂ from the hip to the swing foot, q₃ from the hip to the torso mass. Each
+    leg has length l and mass m at its midpoint, the hip a point mass m_H, the torso a point
+    mass m_T at distance L from the hip: ``x_H = l q₁``, stance leg ``½ l q₁``, swing leg
+    ``x_H + ½ l q₂``, torso ``x_H + L q₃``. ``L = Σ ½ mᵢ ẋᵢ·ẋᵢ − g e₃·Σ mᵢ xᵢ`` over the four
+    masses, which is the paper's ``T = (5m/8 + m_H/2 + m_T/2) l² q̇₁·q̇₁
+    + l² (m/2 q̇₁ + m/8 q̇₂)·q̇₂ + m_T (l L q̇₁ + L²/2 q̇₃)·q̇₃`` and
+    ``U = (3m/2 + m_H + m_T) g l q₁·e₃ + m/2 g l q₂·e₃ + m_T g L q₃·e₃``.
+
+    Inputs ``[τ₂, τ₃]`` (vectors), as in the paper's equations ``q_i × (…) = q_i × τ_i``:
+    ``δW = τ₂·δq₂ + τ₃·δq₃``, i.e. the moment ``q_i × τ_i`` on the swing leg and on the torso.
+    As in the paper, the torques have no reaction on the stance leg, and only the stance phase
+    is modelled (no impacts, no ground contact). The paper gives no parameter values; the
+    defaults (m = 5 kg, m_H = 15 kg, m_T = 10 kg, l = 1 m, L = 0.5 m) are those of the
+    three-link biped of Grizzle, Abba and Plestan (2001), the paper's reference for the model.
+    """
+    q1, q2, q3 = S2("q1"), S2("q2"), S2("q3")
+    xi2, xi3 = q2.get_variation_vector(), q3.get_variation_vector()
+    m, mH, mT, g, l, Lt = getScalars("m m_H m_T g l L", attr=["Constant"])
+    e3 = Vector("e3", attr=["Constant"])
+    tau2, tau3 = Vector("\\tau_2"), Vector("\\tau_3")
+    xH = q1 * l
+    x1 = q1 * l * HALF
+    x2 = xH + q2 * l * HALF
+    xT = xH + q3 * Lt
+    L = None
+    for mass, x in ((m, x1), (mH, xH), (m, x2), (mT, xT)):
+        v = x.t_diff()
+        term = HALF * mass * Dot(v, v) - mass * g * Dot(e3, x)
+        L = term if L is None else L + term
+    dW = Dot(tau2, Cross(xi2, q2)) + Dot(tau3, Cross(xi3, q3))
+    swing_foot = xH + q2 * l
+    params = {"m": 5.0, "m_H": 15.0, "m_T": 10.0, "g": 9.81, "l": 1.0, "L": 0.5, "e3": E3}
+
+    def scene(layout, s):
+        from geomech.viz import PointMass, Rod, Scene, Trace
+
+        sc = Scene(layout)
+        sc.add(Rod(ZeroVector, xH, radius=0.03, color="link1", name="stance leg"))
+        sc.add(Rod(xH, swing_foot, radius=0.03, color="link2", name="swing leg"))
+        sc.add(Rod(xH, xT, radius=0.03, color="cable", name="torso"))
+        sc.add(PointMass(xH, radius=0.09, color="load", name="hip"))
+        sc.add(PointMass(xT, radius=0.08, color="load", name="torso mass"))
+        sc.add(PointMass(x1, radius=0.05, name="stance leg mass"))
+        sc.add(PointMass(x2, radius=0.05, name="swing leg mass"))
+        sc.add(Trace(swing_foot, name="swing foot path"))
+        return sc
+
+    q1_0 = unit([np.sin(0.15), 0.0, np.cos(0.15)])
+    q2_0 = unit([np.sin(0.3), 0.0, -np.cos(0.3)])
+    q3_0 = unit([-np.sin(0.1), 0.05, np.cos(0.1)])
+    return make_system(
+        "three_link_walker",
+        "S² × S² × S²",
+        L,
+        dW,
+        SystemVariables(vectors=[q1, q2, q3]),
+        [tau2, tau3],
+        params,
+        Reference(
+            "bittner2020symbolic",
+            section="§4.2, Table 3",
+            note=(
+                "Stance phase; the hip torques act on the swing leg and the torso without"
+                " reaction on the stance leg, as in the paper."
+            ),
+        ),
+        x0={
+            "q1": q1_0,
+            "q2": q2_0,
+            "q3": q3_0,
+            "omega_q1": tangent(q1_0, [0.0, -0.6, 0.0]),
+            "omega_q2": tangent(q2_0, [0.0, 1.2, 0.1]),
+            "omega_q3": tangent(q3_0, [0.1, 0.3, 0.0]),
+        },
+        symbols=dict(
+            q1=q1,
+            q2=q2,
+            q3=q3,
+            xH=xH,
+            x1=x1,
+            x2=x2,
+            xT=xT,
+            swing_foot=swing_foot,
+            tau2=tau2,
+            tau3=tau3,
+        ),  # fmt: skip
+        scene=scene,
+    )
+
+
 __all__ = [
     "spacecraft_reaction_wheels",
     "spacecraft_reaction_wheels_s1",
     "spacecraft_solar_arrays",
     "biped_3d",
+    "three_link_walker",
 ]

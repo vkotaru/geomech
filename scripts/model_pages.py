@@ -301,6 +301,7 @@ MODELS = [
     ),
     Page("rigid_body", "Rigid body in space", RIGID, x0=_drift, u=weight),
     Page("biped_3d", "3-D biped", RIGID, 0.775, x0=_step),
+    Page("three_link_walker", "Three-link walker", PARTICLES, 1.0),
     Page("spacecraft_reaction_wheels", "Spacecraft with reaction wheels", SPACE, u=wheel_torque),
     Page(
         "spacecraft_reaction_wheels_s1",
@@ -371,6 +372,14 @@ MODELS = [
         indexed="multi_quadrotor_rigid_load",
     ),
     Page("multi_quadrotor_hose", "Two quadrotors carrying a hose", AERIAL, 6.0, x0=level, u=hover),
+    Page(
+        "three_quadrotor_hose",
+        "Three quadrotors carrying a hose",
+        AERIAL,
+        6.0,
+        x0=level,
+        u=hover,
+    ),
 ]
 BY_NAME = {p.name: p for p in MODELS}
 

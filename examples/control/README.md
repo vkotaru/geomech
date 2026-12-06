@@ -85,6 +85,7 @@ thrusts, N·m for moments and torques). Drift is the largest manifold constraint
 | `multi_quadrotor_point_mass_hover` | 36 | 36 | -0.45 | 0.48 | 0.412 | 0.139 | 6.79 s | 0.221 N, 0.276 N·m | 1.5e-13 | yes |
 | `multi_quadrotor_rigid_load_hover` | 42 | 42 | -0.438 | 0.17 | 0.412 | 0.281 | 6.81 s | 0.143 N, 0.321 N·m | 1.3e-13 | yes |
 | `multi_quadrotor_hose_hover` | 30 | 30 | -0.5 | 0.06 | 0.412 | 0.174 | 7.17 s | 0.143 N, 0.855 N·m | 1.7e-13 | yes |
+| `three_quadrotor_hose_hover` | 40 | 40 | -0.435 | 0.17 | 0.412 | 0.151 | 7.07 s | 0.143 N, 0.486 N·m | 1.2e-13 | yes |
 | `two_rigid_bodies_spherical_joint_hold` | 18 | 18 | -1.03 | 0.74 | 0.412 | 0.554 | 3.64 s | 0.967 N, 1.11 N·m | 9.5e-14 | yes |
 
 † Not stabilizable in the strict sense: uncontrollable modes with eigenvalue 0 (conserved quantities). LQR on the controllable subspace converges from initial states on the invariant subspace (for the spacecraft, zero total angular momentum).
@@ -98,8 +99,9 @@ thrusts, N·m for moments and torques). Drift is the largest manifold constraint
 
 ### Notes per example
 
-- **Every system has an example.** Each of the 32 systems of `geomech.systems` other than
-  the three robots (`humanoid_floating`, `hand`, `six_joint_arm`) has at least one example: `point_mass_hold`, `spring_mass_rest`, `planar_pendulum_inverted`,
+- **Every system has an example.** Each of the 33 systems of `geomech.systems` other than
+  the three robots (`humanoid_floating`, `hand`, `six_joint_arm`) and `three_link_walker`
+  (below) has at least one example: `point_mass_hold`, `spring_mass_rest`, `planar_pendulum_inverted`,
   `double_planar_pendulum_inverted`, `particle_on_rotating_sphere_hold`,
   `heavy_top_inverted` and `multi_quadrotor_hose_hover` complete the set. The particle is
   held at the pole of a sphere spinning at Ω₀ = 2 rad/s, where the centrifugal term
@@ -115,6 +117,16 @@ thrusts, N·m for moments and torques). Drift is the largest manifold constraint
   least-squares `u_eq` gives the constant moments: M = m_L g r × e₃ = (0.043, −0.043, 0)
   N·m balances the cable's pull at the offset, and the pulley torque τ = −r m_L g =
   −0.0256 N·m holds the cable with M = τ e_p cancelling its reaction.
+- **Three quadrotors and a hose.** `three_quadrotor_hose_hover` holds the four-link hose
+  in a W, every link 30° from the horizontal and the middle quadrotor at its centre; each
+  free joint carries its weight on two link tensions m₁ g / (2 sin 30°).
+- **No example for `three_link_walker`.** Balancing on the stance foot (stance leg and
+  torso upright, swing leg 20° forward, uniform weights 100/1 as for `biped_3d_balance`)
+  is fully controllable (rank 12 of 12) with a Hurwitz closed loop (slowest eigenvalue
+  −1.13, minimum damping ratio 0.24), but from a start 5°, 25° and 8° off the nonlinear
+  closed loop diverges (peak hip input 5·10⁴ N·m); from half that start it converges
+  (settled in 2.8 s). Only the swing leg and the torso are actuated, through the paper's
+  q × τ inputs, so the stance leg is balanced through the coupling alone.
 - **Planar cart-pole.** `cart_planar_pendulum_inverted` is the in-plane run of the 3-D
   cart-pole on `cart_planar_pendulum` (R × S¹), with the same start (0.3 m, 10° tilt),
   weights, `R = 0.1` and horizon. Unlike the 3-D cart-pole, whose *linearization* is not

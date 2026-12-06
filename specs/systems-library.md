@@ -64,6 +64,8 @@ not supported).
 | `quadrotor_flexible_cable(n_links)` | R³ × SO(3) × (S²)ⁿ | |
 | `multi_quadrotor_point_mass(n_quads)` | R³ × (SO(3) × S²)ⁿ | |
 | `multi_quadrotor_rigid_load(n_quads)` | R³ × SO(3) × (SO(3) × S²)ⁿ | |
+| `three_quadrotor_hose` | R³ × (S²)⁴ × SO(3)³ | Kotaru and Sreenath 2020, eqs. 5, 6, 14 |
+| `three_link_walker` | S² × S² × S² | Bittner and Sreenath 2020, Table 3 |
 
 Sources are filled in from the literature only when the library's equations can be
 compared with them; otherwise the entry says what the system is and that it is verified by

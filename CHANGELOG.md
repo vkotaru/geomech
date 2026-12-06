@@ -22,6 +22,14 @@ All notable changes to `geomech` are recorded here. The format follows
   driven by a pulley torque, R³ × SO(3) × R × S², 9; Zeng, Kotaru and Sreenath, ACC 2019).
   `tests/test_systems_papers.py` checks the derived equations against the equations of
   motion printed in each paper.
+- `three_link_walker`: the stance phase of the three-link walker of Bittner and Sreenath
+  (2020), S² × S² × S², 6 degrees of freedom, checked against the paper's Table 3. The
+  reaction mass pendulum of the same paper is not added: the paper does not print its
+  Lagrangian.
+- `three_quadrotor_hose`: three quadrotors carrying a four-link hose (Kotaru and Sreenath,
+  IFAC 2020, attachment set {0, 2, 4}), R³ × (S²)⁴ × SO(3)³, 20 degrees of freedom,
+  checked against the paper's eqs. 5, 6 and 14; `multi_quadrotor_hose` is unchanged. The
+  LQR example `three_quadrotor_hose_hover` holds the hose in a W.
 
 ## [1.1.0] — 2026-11-17
 

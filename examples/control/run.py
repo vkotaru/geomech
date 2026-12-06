@@ -147,6 +147,33 @@ def hose_equilibrium(sag_deg):
     return f
 
 
+def three_hose_equilibrium(sag_deg):
+    """Equilibrium of ``three_quadrotor_hose`` (four links, quadrotors at joints 0, 2, 4,
+    m₁ = m₃): the hose hangs in a W, every link *sag_deg* from the horizontal (links 1 and 3
+    down from a quadrotor, links 2 and 4 up to one). Each free joint balances its weight
+    with the two link tensions T = m₁ g / (2 sin(sag)); each quadrotor's thrust holds its
+    own weight, its joint mass and the pull of its links."""
+
+    def f(sys_, layout):
+        p = sys_.params
+        g, a = p["g"], np.radians(sag_deg)
+        T = p["m1"] * g / (2 * np.sin(a))
+        down = np.array([np.cos(a), 0.0, -np.sin(a)])
+        up = np.array([np.cos(a), 0.0, np.sin(a)])
+        return {
+            "x_0": np.zeros(3),
+            "q1": down,
+            "q2": up,
+            "q3": down,
+            "q4": up,
+            "R0": rot_to((p["m_Q0"] + p["m0"]) * g * UP - T * down),
+            "R2": rot_to((p["m_Q2"] + p["m2"]) * g * UP + T * up - T * down),
+            "R4": rot_to((p["m_Q4"] + p["m4"]) * g * UP + T * up),
+        }
+
+    return f
+
+
 def _axis(*v):
     v = np.asarray(v, float)
     return v / np.linalg.norm(v)
@@ -165,7 +192,7 @@ def units(system: str, layout_inputs) -> dict:
     }
     out = {}
     for key in layout_inputs:
-        if system.startswith(("quadrotor", "multi_quadrotor")):
+        if system.startswith(("quadrotor", "multi_quadrotor", "three_quadrotor")):
             out[key] = "N" if key.startswith("f") else "N·m"
         else:
             out[key] = "N" if key in force.get(system, set()) else "N·m"
@@ -608,6 +635,18 @@ EXAMPLES = [
         kwargs={"n_links": 3},
         description="Two quadrotors hold a three-link hose sagging in a symmetric V (outer"
         " links 30° below the horizontal); 0.4 m offset and the middle link swung 10°.",
+    ),
+    Example(
+        "three_quadrotor_hose_hover",
+        "three_quadrotor_hose",
+        three_hose_equilibrium(30),
+        perturbed(x_0=np.array([0.3, -0.2, 0.2]), q2=lambda q: tilt(q, 10, (0, 0, 1))),
+        weights(1, 1),
+        1.0,
+        15.0,
+        description="Three quadrotors hold a four-link hose sagging in a W (every link 30°"
+        " from the horizontal), the middle quadrotor at its centre; 0.4 m offset and link 2"
+        " swung 10°.",
     ),
     Example(
         "two_rigid_bodies_spherical_joint_hold",

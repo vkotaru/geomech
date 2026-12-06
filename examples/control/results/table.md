@@ -30,6 +30,7 @@
 | `multi_quadrotor_point_mass_hover` | 36 | 36 | -0.45 | 0.48 | 0.412 | 0.139 | 6.79 s | 0.221 N, 0.276 N·m | 1.5e-13 | yes |
 | `multi_quadrotor_rigid_load_hover` | 42 | 42 | -0.438 | 0.17 | 0.412 | 0.281 | 6.81 s | 0.143 N, 0.321 N·m | 1.3e-13 | yes |
 | `multi_quadrotor_hose_hover` | 30 | 30 | -0.5 | 0.06 | 0.412 | 0.174 | 7.17 s | 0.143 N, 0.855 N·m | 1.7e-13 | yes |
+| `three_quadrotor_hose_hover` | 40 | 40 | -0.435 | 0.17 | 0.412 | 0.151 | 7.07 s | 0.143 N, 0.486 N·m | 1.2e-13 | yes |
 | `two_rigid_bodies_spherical_joint_hold` | 18 | 18 | -1.03 | 0.74 | 0.412 | 0.554 | 3.64 s | 0.967 N, 1.11 N·m | 9.5e-14 | yes |
 
 † Not stabilizable in the strict sense: uncontrollable modes with eigenvalue 0 (conserved quantities). LQR on the controllable subspace converges from initial states on the invariant subspace (for the spacecraft, zero total angular momentum).
