@@ -138,7 +138,10 @@ def spacecraft_solar_arrays(x):
     return _spacecraft(x, 2)
 
 
-def hose(n):
+def hose(n, attach=None):
+    """The hose with quadrotors at the joints *attach* (default: both ends, 0 and n)."""
+    K = (0, n) if attach is None else tuple(attach)
+
     def f(x):
         g, e3 = x["g"], x["e3"]
         x0, v0, a0 = x.q("x_0")
@@ -147,15 +150,16 @@ def hose(n):
         for j, (q, w, wd) in enumerate(qs, start=1):
             acc.append(acc[-1] + x[f"l{j}"] * qddot_s2(q, w, wd))
         Mk = [x[f"m{k}"] for k in range(n + 1)]
-        Mk[0] += x["m_Q0"]
-        Mk[n] += x[f"m_Q{n}"]
-        F = {k: x[f"f{k}"] * x.q(f"R{k}")[0] @ e3 for k in (0, n)}
-        out = {"x_0": F[0] + F[n] - sum(Mk[k] * (acc[k] + g * e3) for k in range(n + 1))}
+        for k in K:
+            Mk[k] += x[f"m_Q{k}"]
+        F = {k: x[f"f{k}"] * x.q(f"R{k}")[0] @ e3 for k in K}
+        out = {"x_0": sum(F.values()) - sum(Mk[k] * (acc[k] + g * e3) for k in range(n + 1))}
         for j in range(1, n + 1):
             q = qs[j - 1][0]
             tail = sum(Mk[k] * (acc[k] + g * e3) for k in range(j, n + 1))
-            out[f"q{j}"] = x[f"l{j}"] * cross(q, F[n] - tail)
-        for k in (0, n):
+            thrust = sum((F[k] for k in K if k >= j), np.zeros((3, 1)))
+            out[f"q{j}"] = x[f"l{j}"] * cross(q, thrust - tail)
+        for k in K:
             J = x[f"J{k}"]
             _, Om, Omd = x.q(f"R{k}")
             out[f"R{k}"] = x[f"M{k}"] - (J @ Omd + cross(Om, J @ Om))
@@ -468,6 +472,72 @@ def multi_quadrotor_rigid_load(n):
     return f
 
 
+def quadrotor_offset_load(x):  # eq:app_offl_*; x_Q = x_L - l q - R r
+    mQ, mL, l, g, e3, r = x["m_Q"], x["m_L"], x["l"], x["g"], x["e3"], x["r"]
+    _, _, xLdd = x.q("x_L")
+    q, w, wd = x.q("q")
+    R, Om, Omd = x.q("R")
+    xQdd = xLdd - l * qddot_s2(q, w, wd) - body_acc(R, Om, Omd, r)
+    FQ = mQ * (xQdd + g * e3) - x["f"] * R @ e3
+    return {
+        "x_L": -(mL * (xLdd + g * e3) + FQ),
+        "q": -cross(q, FQ),
+        "R": x["M"] + cross(r, R.T @ FQ) - euler(x["J"], Om, Omd),
+    }
+
+
+def quadrotor_pulley_load(x):  # eq:app_pul_*; x_Q = x_L - l q, pulley inertia I_p, radius r
+    mQ, mL, g, e3, Ip, ir = x["m_Q"], x["m_L"], x["g"], x["e3"], x["I_p"], x["1/r"]
+    l, ld, ldd = x.q("l")
+    _, _, xLdd = x.q("x_L")
+    q, w, wd = x.q("q")
+    R, Om, Omd = x.q("R")
+    xQdd = xLdd - ldd * q - 2 * ld * cross(w, q) - l * qddot_s2(q, w, wd)
+    FQ = mQ * (xQdd + g * e3) - x["f"] * R @ e3
+    tau = x["\\tau"]
+    return {
+        "x_L": -(mL * (xLdd + g * e3) + FQ),
+        "l": tau * ir - (Ip * ir * ir * ldd - dot(q, FQ)),
+        "q": -cross(q, FQ),
+        "R": x["M"] - tau * x["e_p"] - euler(x["J"], Om, Omd),
+    }
+
+
+def three_link_walker(x):  # eq:app_walker_*, the stance equations of Table 3
+    m, mH, mT, g, l, Lt, e3 = (x[k] for k in ("m", "m_H", "m_T", "g", "l", "L", "e3"))
+    q = {i: x.q(f"q{i}") for i in (1, 2, 3)}
+    qdd = {i: qddot_s2(*q[i]) for i in q}
+    E1 = (1.25 * m + mH + mT) * l * l * qdd[1] + 0.5 * m * l * l * qdd[2]
+    E1 = E1 + mT * l * Lt * qdd[3] + (1.5 * m + mH + mT) * g * l * e3
+    E2 = 0.5 * m * l * l * qdd[1] + 0.25 * m * l * l * qdd[2] + 0.5 * m * g * l * e3
+    E3 = mT * l * Lt * qdd[1] + mT * Lt * Lt * qdd[3] + mT * g * Lt * e3
+    return {
+        "q1": -cross(q[1][0], E1),
+        "q2": cross(q[2][0], x["\\tau_2"]) - cross(q[2][0], E2),
+        "q3": cross(q[3][0], x["\\tau_3"]) - cross(q[3][0], E3),
+    }
+
+
+def three_link_walker_flight(x):  # eq:app_flight_*, the flight phase with the foot at x
+    m, mH, mT, g, l, Lt, e3 = (x[k] for k in ("m", "m_H", "m_T", "g", "l", "L", "e3"))
+    q = {i: x.q(f"q{i}") for i in (1, 2, 3)}
+    qdd = {i: qddot_s2(*q[i]) for i in q}
+    xdd = x.q("x")[2]
+    a = xdd + g * e3
+    E1 = (1.25 * m + mH + mT) * l * l * qdd[1] + 0.5 * m * l * l * qdd[2]
+    E1 = E1 + mT * l * Lt * qdd[3] + (1.5 * m + mH + mT) * l * a
+    E2 = 0.5 * m * l * l * qdd[1] + 0.25 * m * l * l * qdd[2] + 0.5 * m * l * a
+    E3 = mT * l * Lt * qdd[1] + mT * Lt * Lt * qdd[3] + mT * Lt * a
+    Ex = (1.5 * m + mH + mT) * l * qdd[1] + 0.5 * m * l * qdd[2] + mT * Lt * qdd[3]
+    Ex = Ex + (2 * m + mH + mT) * a
+    return {
+        "x": -Ex,
+        "q1": -cross(q[1][0], E1),
+        "q2": cross(q[2][0], x["\\tau_2"]) - cross(q[2][0], E2),
+        "q3": cross(q[3][0], x["\\tau_3"]) - cross(q[3][0], E3),
+    }
+
+
 ENTRIES = [
     ("planar_pendulum", {}, planar_pendulum),
     ("double_planar_pendulum", {}, double_planar_pendulum),
@@ -475,6 +545,7 @@ ENTRIES = [
     ("spacecraft_reaction_wheels_s1", {}, spacecraft_reaction_wheels_s1),
     ("spacecraft_solar_arrays", {}, spacecraft_solar_arrays),
     *[("multi_quadrotor_hose", {"n_links": n}, hose(n)) for n in (1, 2, 3, 4)],
+    ("three_quadrotor_hose", {}, hose(4, (0, 2, 4))),
 ]
 
 
@@ -496,10 +567,14 @@ NEW_ENTRIES = [
     ("rigid_body", {}, rigid_body),
     ("spacecraft_reaction_wheels", {}, spacecraft_reaction_wheels),
     ("biped_3d", {}, biped_3d),
+    ("three_link_walker", {}, three_link_walker),
+    ("three_link_walker_flight", {}, three_link_walker_flight),
     ("quadrotor", {}, quadrotor),
     ("quadrotor_offset_com", {}, quadrotor_offset_com),
     ("quadrotor_suspended_load", {}, quadrotor_suspended_load),
     ("quadrotor_elastic_load", {}, quadrotor_elastic_load),
+    ("quadrotor_offset_load", {}, quadrotor_offset_load),
+    ("quadrotor_pulley_load", {}, quadrotor_pulley_load),
     *[
         ("quadrotor_flexible_cable", {"n_links": n}, quadrotor_flexible_cable(n))
         for n in range(1, 6)
@@ -523,14 +598,216 @@ SCALES: dict[tuple[str, str], object] = {
     ("quadrotor_suspended_load", "q"): lambda x, v: x["l"],
     ("quadrotor_elastic_load", "q"): lambda x, v: -x["l"],
     ("quadrotor_elastic_load", "l"): lambda x, v: -1.0,
+    ("quadrotor_offset_load", "q"): lambda x, v: -x["l"],
+    ("quadrotor_pulley_load", "q"): lambda x, v: -x["l"],
     ("quadrotor_flexible_cable", r"q\d+"): lambda x, v: x[f"l{v[1:]}"],
     ("multi_quadrotor_point_mass", r"q\d+"): lambda x, v: -x[f"l{v[1:]}"],
     ("multi_quadrotor_rigid_load", r"q\d+"): lambda x, v: -x[f"l{v[1:]}"],
 }
 
-NOT_DISPLAYED: list[str] = []  # every library entry is displayed and checked
+# ------------------------------------------------- models with a symbolic number of bodies
+#
+# Appendix B-D displays the equation of a generic member i of each model of
+# geomech.indexed.systems, with the bounds of its sums. Each display is coded below for a
+# given n and compared with eom.instantiate(n), the output of compute_indexed_eom
+# instantiated for that n, at n = 1, ..., 6. An S² equation is compared after projection.
 
-KEEP = {"e2", "e3"}  # the S¹ axis e2 and gravity along e3 stay fixed; e_c (e1) may tilt
+
+def acc(R, Om, Omd, r):
+    """d²/dt² (R r) for a constant body vector r."""
+    return R @ (cross(Omd, r) + cross(Om, cross(Om, r)))
+
+
+def ix_spherical_chain(n):  # eq:chain_i
+    def f(x):
+        g, e3 = x["g"], x["e3"]
+        m = {k: x[f"m_{{{k}}}"] for k in range(1, n + 1)}
+        l = {k: x[f"l_{{{k}}}"] for k in range(1, n + 1)}
+        kin = {k: x.q(f"q_{{{k}}}") for k in range(1, n + 1)}
+        out = {}
+        for i in range(1, n + 1):
+            qi, wi, _ = kin[i]
+            E = x[f"M_{{{i}}}"] - sum(m[j] for j in range(i, n + 1)) * g * l[i] * cross(qi, e3)
+            for j in range(1, n + 1):
+                qj, wj, wdj = kin[j]
+                v = cross(wj, qj)
+                body = (
+                    cross(cross(wi, qi), v)
+                    + cross(qi, cross(wdj, qj))
+                    - dot(wj, wj) * cross(qi, qj)
+                    - 2 * cross(wi, cross(qi, v))
+                    + cross(qi, cross(wi, v))
+                )
+                E = E - sum(m[k] for k in range(max(i, j), n + 1)) * l[i] * l[j] * body
+            out[f"q_{{{i}}}"] = E
+        return out
+
+    return f
+
+
+def ix_rigid_chain(n):  # eq:ix_rigid_chain
+    def f(x):
+        g, e3 = x["g"], x["e3"]
+        m = {k: x[f"m_{{{k}}}"] for k in range(1, n + 1)}
+        rho = {k: x[f"rho_{{{k}}}"] for k in range(1, n + 1)}
+        # l_n, the offset below the last link, does not enter L: it is not a parameter
+        l = {k: x.env.get(f"l_{{{k}}}", 0 * e3) for k in range(1, n + 1)}
+        kin = {k: x.q(f"R_{{{k}}}") for k in range(1, n + 1)}
+        a_rho = {k: acc(*kin[k], rho[k]) for k in kin}
+        a_l = {k: acc(*kin[k], l[k]) for k in kin}
+        out = {}
+        for i in range(1, n + 1):
+            R, Om, Omd = kin[i]
+            E = euler(x[f"J_{{{i}}}"], Om, Omd)
+            E = E + m[i] * cross(rho[i], R.T @ (a_rho[i] + g * e3))
+            E = E + m[i] * cross(rho[i], R.T @ sum((a_l[j] for j in range(1, i)), 0 * e3))
+            for k in range(i + 1, n + 1):
+                E = E + m[k] * cross(l[i], R.T @ (a_rho[k] + g * e3))
+                E = E + m[k] * cross(l[i], R.T @ sum((a_l[j] for j in range(1, k)), 0 * e3))
+            out[f"R_{{{i}}}"] = x[f"M_{{{i}}}"] - E
+        return out
+
+    return f
+
+
+def ix_quadrotor_flexible_cable(n):  # eq:ix_flex_xQ, eq:ix_flex_q
+    def f(x):
+        mQ, g, e3 = x["m_Q"], x["g"], x["e3"]
+        _, _, aQ = x.q("x_Q")
+        R, Om, Omd = x.q("R")
+        m = {k: x[f"m_{{{k}}}"] for k in range(1, n + 1)}
+        l = {k: x[f"l_{{{k}}}"] for k in range(1, n + 1)}
+        kin = {k: x.q(f"q_{{{k}}}") for k in range(1, n + 1)}
+        qdd = {k: qddot_s2(*kin[k]) for k in kin}
+        Ex = mQ * (aQ + g * e3) + sum(m[j] * (aQ + g * e3) for j in range(1, n + 1))
+        Ex = Ex + sum(
+            m[k] * l[j] * qdd[j] for j in range(1, n + 1) for k in range(j, n + 1)
+        )
+        out = {"x_Q": x["f"] * R @ e3 - Ex, "R": x["M"] - euler(x["J"], Om, Omd)}
+        for i in range(1, n + 1):
+            qi = kin[i][0]
+            E = sum(m[k] for k in range(i, n + 1)) * l[i] * cross(qi, aQ + g * e3)
+            E = E + sum(
+                sum(m[k] for k in range(max(i, j), n + 1)) * l[i] * l[j] * cross(qi, qdd[j])
+                for j in range(1, n + 1)
+            )
+            out[f"q_{{{i}}}"] = -E
+        return out
+
+    return f
+
+
+def _team_force(x, i, aL):
+    """F_i = m_i (ẍ_Qi + g e3) - f_i R_i e3 with ẍ_Qi = aL - l_i q̈_i."""
+    q, w, wd = x.q(f"q_{{{i}}}")
+    R = x.q(f"R_{{{i}}}")[0]
+    aQ = aL - x[f"l_{{{i}}}"] * qddot_s2(q, w, wd)
+    return x[f"m_{{{i}}}"] * (aQ + x["g"] * x["e3"]) - x[f"f_{{{i}}}"] * R @ x["e3"]
+
+
+def ix_multi_quadrotor_point_mass(n):  # eq:ix_team
+    def f(x):
+        mL, g, e3 = x["m_L"], x["g"], x["e3"]
+        aL = x.q("x_L")[2]
+        F = {i: _team_force(x, i, aL) for i in range(1, n + 1)}
+        out = {"x_L": -(mL * (aL + g * e3) + sum(F.values()))}
+        for i in range(1, n + 1):
+            out[f"q_{{{i}}}"] = x[f"l_{{{i}}}"] * cross(x.q(f"q_{{{i}}}")[0], F[i])
+            _, Om, Omd = x.q(f"R_{{{i}}}")
+            out[f"R_{{{i}}}"] = x[f"M_{{{i}}}"] - euler(x[f"J_{{{i}}}"], Om, Omd)
+        return out
+
+    return f
+
+
+def ix_multi_quadrotor_rigid_load(n):  # eq:ix_team, eq:ix_team_RL
+    def f(x):
+        mL, g, e3 = x["m_L"], x["g"], x["e3"]
+        aL = x.q("x_L")[2]
+        RL, OL, OdL = x.q("R_L")
+        F = {
+            i: _team_force(x, i, aL + acc(RL, OL, OdL, x[f"rho_{{{i}}}"]))
+            for i in range(1, n + 1)
+        }
+        out = {"x_L": -(mL * (aL + g * e3) + sum(F.values()))}
+        torque = sum(cross(x[f"rho_{{{i}}}"], RL.T @ F[i]) for i in range(1, n + 1))
+        out["R_L"] = -(euler(x["J_L"], OL, OdL) + torque)
+        for i in range(1, n + 1):
+            out[f"q_{{{i}}}"] = x[f"l_{{{i}}}"] * cross(x.q(f"q_{{{i}}}")[0], F[i])
+            _, Om, Omd = x.q(f"R_{{{i}}}")
+            out[f"R_{{{i}}}"] = x[f"M_{{{i}}}"] - euler(x[f"J_{{{i}}}"], Om, Omd)
+        return out
+
+    return f
+
+
+INDEXED = [
+    ("spherical_chain", ix_spherical_chain),
+    ("rigid_chain", ix_rigid_chain),
+    ("quadrotor_flexible_cable", ix_quadrotor_flexible_cable),
+    ("multi_quadrotor_point_mass", ix_multi_quadrotor_point_mass),
+    ("multi_quadrotor_rigid_load", ix_multi_quadrotor_rigid_load),
+]
+INDEXED_SIZES = range(1, 7)
+
+
+class _Unrolled:
+    """What State needs of a system: variables, inputs and parameter values."""
+
+    def __init__(self, unrolled, rng, randomize):
+        from geomech.codegen import collect_params
+
+        L, dW, self.variables, self.inputs = unrolled
+        self.params = {}
+        for sym in collect_params([L, dW], self.variables, self.inputs):
+            name, kind = str(sym), sym.type.name
+            if name == "e3":
+                self.params[name] = np.array([[0.0], [0.0], [1.0]])
+            elif kind == "SCALAR":
+                self.params[name] = float(rng.uniform(0.5, 2.0)) if randomize else 1.0
+            elif kind == "VECTOR":
+                self.params[name] = rng.normal(size=(3, 1)) if randomize else 0.3 * np.ones((3, 1))
+            else:
+                A = rng.normal(size=(3, 3))
+                self.params[name] = A @ A.T + 0.5 * np.eye(3) if randomize else np.diag([1, 2, 3.0])
+
+
+def _variable_of(key):
+    """The variable of a variation key: \\xi_{q_{1}} -> q_{1}, \\delta{x_L} -> x_L."""
+    return re.match(r"^\\(?:xi|eta|gamma)_\{(.*)\}$|^\\delta\{(.*)\}$", key).group(
+        1
+    ) or re.match(r"^\\delta\{(.*)\}$", key).group(1)
+
+
+def check_indexed(name, hand, randomize):
+    import geomech.indexed.systems as IS
+
+    model = getattr(IS, name)()
+    eom = model.eom()
+    worst = 0.0
+    for n in INDEXED_SIZES:
+        eqs = {_variable_of(k): eq for k, (_, eq) in eom.instantiate(n).items()}
+        unrolled = model.unroll(n)
+        for seed in SEEDS:
+            rng = np.random.default_rng(seed)
+            system = _Unrolled(unrolled, rng, randomize)
+            x = State(system, rng, dict(system.params))
+            want = hand(n)(x)
+            assert set(want) == set(eqs), (name, n, sorted(want), sorted(eqs))
+            for vname, eq in eqs.items():
+                got, w = project(system, x, vname, Evaluator(env=dict(x.env))(eq), want[vname])
+                worst = max(worst, relative(got, w))
+    mode = "random params" if randomize else "default params"
+    print(f"indexed {name + ' (n = 1..6)':<36} {mode:<15} worst relative difference {worst:.1e}")
+    return worst
+
+
+# equations too long to print: Lagrangian and virtual work only (Appendix "Robots")
+NOT_DISPLAYED: list[str] = ["humanoid_floating", "hand", "six_joint_arm"]
+
+# the S¹ axis e2 and gravity along e3 stay fixed; e_c (e1) may tilt; the cable damper c of
+# quadrotor_elastic_load stays at its default 0, since the appendix states the undamped model
+KEEP = {"e2", "e3", "c"}
 
 
 def random_params(system, rng, keep=KEEP):
@@ -633,6 +910,9 @@ def main():
         bad = {k: f"{v:.1e}" for k, v in per_eq.items() if v > TOL}
         if bad:
             print(f"    equations above {TOL:.0e}: {bad}")
+    for name, hand in INDEXED:
+        worst = max(worst, check_indexed(name, hand, False))
+        worst = max(worst, check_indexed(name, hand, True))
     if NOT_DISPLAYED:
         print(f"not displayed, not checked: {', '.join(NOT_DISPLAYED)}")
     print(f"all entries: {worst:.1e}")
