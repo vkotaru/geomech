@@ -79,6 +79,8 @@ thrusts, N·m for moments and torques). Drift is the largest manifold constraint
 | `quadrotor_offset_com_hover` | 12 | 12 | -0.923 | 0.68 | 1.22 | 0.785 | 3.64 s | 1.53 N, 3.23 N·m | 1.3e-13 | yes |
 | `quadrotor_suspended_load_hover` | 16 | 16 | -0.596 | 0.36 | 0.781 | 0.92 | 4.49 s | 0.761 N, 2.33 N·m | 7.3e-14 | yes |
 | `quadrotor_elastic_load_hover` | 18 | 18 | -0.596 | 0.04 | 0.473 | 0.406 | 4.23 s | 2.51 N, 0.752 N·m | 9.7e-14 | yes |
+| `quadrotor_offset_load_hover` | 16 | 16 | -1 | 0.38 | 0.781 | 0.92 | 4.24 s | 0.525 N, 2.04 N·m | 3.1e-14 | yes |
+| `quadrotor_pulley_load_hover` | 18 | 18 | -1 | 0.36 | 0.806 | 0.92 | 4.30 s | 0.562 N, 2.01 N·m | 5.5e-14 | yes |
 | `quadrotor_flexible_cable_hover` | 24 | 24 | -0.166 | 0.01 | 0.374 | 0.203 | 21.70 s | 0.12 N, 0.808 N·m | 1.4e-13 | yes |
 | `multi_quadrotor_point_mass_hover` | 36 | 36 | -0.45 | 0.48 | 0.412 | 0.139 | 6.79 s | 0.221 N, 0.276 N·m | 1.5e-13 | yes |
 | `multi_quadrotor_rigid_load_hover` | 42 | 42 | -0.438 | 0.17 | 0.412 | 0.281 | 6.81 s | 0.143 N, 0.321 N·m | 1.3e-13 | yes |
@@ -96,8 +98,8 @@ thrusts, N·m for moments and torques). Drift is the largest manifold constraint
 
 ### Notes per example
 
-- **Every system has an example.** Each of the 30 systems of `geomech.systems` has at least
-  one example: `point_mass_hold`, `spring_mass_rest`, `planar_pendulum_inverted`,
+- **Every system has an example.** Each of the 32 systems of `geomech.systems` other than
+  the three robots (`humanoid_floating`, `hand`, `six_joint_arm`) has at least one example: `point_mass_hold`, `spring_mass_rest`, `planar_pendulum_inverted`,
   `double_planar_pendulum_inverted`, `particle_on_rotating_sphere_hold`,
   `heavy_top_inverted` and `multi_quadrotor_hose_hover` complete the set. The particle is
   held at the pole of a sphere spinning at Ω₀ = 2 rad/s, where the centrifugal term
@@ -106,6 +108,13 @@ thrusts, N·m for moments and torques). Drift is the largest manifold constraint
   the start. The hose hangs in a symmetric V between the two quadrotors (outer links 30°
   below the horizontal, middle link horizontal, tensions m₁ g / sin 30°); its slowest
   hose mode is lightly damped (ζ = 0.06) with these weights.
+- **Loads hung from an offset and from a pulley.** `quadrotor_offset_load_hover` and
+  `quadrotor_pulley_load_hover` use the models and parameters of Zeng and Sreenath (2019)
+  and Zeng, Kotaru and Sreenath (2019), uniform weights and the start of
+  `quadrotor_suspended_load_hover` (the pulley's cable also 0.2 m longer than l = 1 m). The
+  least-squares `u_eq` gives the constant moments: M = m_L g r × e₃ = (0.043, −0.043, 0)
+  N·m balances the cable's pull at the offset, and the pulley torque τ = −r m_L g =
+  −0.0256 N·m holds the cable with M = τ e_p cancelling its reaction.
 - **Planar cart-pole.** `cart_planar_pendulum_inverted` is the in-plane run of the 3-D
   cart-pole on `cart_planar_pendulum` (R × S¹), with the same start (0.3 m, 10° tilt),
   weights, `R = 0.1` and horizon. Unlike the 3-D cart-pole, whose *linearization* is not

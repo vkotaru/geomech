@@ -515,6 +515,42 @@ EXAMPLES = [
         " 17.7 N); these weights keep the peak deviation at 2.5 N (14 % of hover).",
     ),
     Example(
+        "quadrotor_offset_load_hover",
+        "quadrotor_offset_load",
+        rest(x_L=np.zeros(3), q=DOWN, R=I3),
+        perturbed(
+            x_L=np.array([0.6, -0.4, 0.3]),
+            q=tilt(DOWN, 28.6, (0, 1, 0)),
+            R=rotate(I3, 45, (0, 0, 1)),
+        ),
+        weights(1, 1),
+        1.0,
+        10.0,
+        description="Hover with the cable hung from the offset r below the level"
+        " quadrotor and the load straight below the suspension point; thrust"
+        " (m_Q + m_L) g and the constant moment M = m_L g r × e₃ (from u_eq) that balances"
+        " the cable's pull at the offset. The load starts 0.78 m away, swung 0.5 rad, the"
+        " quadrotor yawed 45°.",
+    ),
+    Example(
+        "quadrotor_pulley_load_hover",
+        "quadrotor_pulley_load",
+        rest(x_L=np.zeros(3), q=DOWN, R=I3, l=1.0),
+        perturbed(
+            x_L=np.array([0.6, -0.4, 0.3]),
+            q=tilt(DOWN, 28.6, (0, 1, 0)),
+            l=lambda l: l + 0.2,
+            R=rotate(I3, 45, (0, 0, 1)),
+        ),
+        weights(1, 1),
+        1.0,
+        10.0,
+        description="Hover with the cable at the paper's length l = 1 m, held by the"
+        " pulley torque τ = −r m_L g (from u_eq) and the moment M = τ e_p that cancels its"
+        " reaction; the load starts 0.78 m away, swung 0.5 rad, the cable 0.2 m longer, the"
+        " quadrotor yawed 45°.",
+    ),
+    Example(
         "quadrotor_flexible_cable_hover",
         "quadrotor_flexible_cable",
         rest(x_Q=np.zeros(3), R=I3, q1=DOWN, q2=DOWN, q3=DOWN),
