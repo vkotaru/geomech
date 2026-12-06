@@ -58,7 +58,7 @@ def entries():
     if not APPENDIX.exists():
         return [(name, name) for name in S.names()]
     text = APPENDIX.read_text()
-    return re.findall(r"\\subsubsection\{(.+?)\}\n\\builder\{(\w+)\}", text)
+    return re.findall(r"\\subsubsection\{(.+?)\}(?:\\label\{[^}]*\})?\n\\builder\{(\w+)\}", text)
 
 
 def timed(f, runs=3):
@@ -96,18 +96,29 @@ _TOKEN = re.compile("|".join(re.escape(k) for k in sorted(_TEX, key=len, reverse
 def manifold_tex(text):
     """The library's configuration string (``R³ × SO(3)``) in the paper's macros."""
     out = _TOKEN.sub(lambda m: _TEX[m.group(0)], text)
+    # powers the table does not hold (SO(3)¹⁰, (S¹)¹⁴, R⁶): digits as an exponent, a
+    # bare \SOthree in parentheses
+    sup = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+    out = re.sub(
+        f"(\\\\SOthree)?([{sup}]+)",
+        lambda m: ("(\\SOthree)" if m.group(1) else "")
+        + "^{" + "".join(str(sup.index(c)) for c in m.group(2)) + "}",
+        out,
+    )
     return "$" + re.sub(r" +", " ", out).strip() + "$"
 
 
 def main():
     rows = []
+    # the arm's 24 coordinates carry 18 constraints added outside geomech (Table III)
+    DOF_NOTE = {"six_joint_arm": "24$^\\ast$"}
     for title, name in entries():
         s = S.get(name)
         eom, t = timed(lambda: compute_eom(s.L, s.dW, s.variables))
         terms = sum(len(addends(eq)) for _, eq in eom.values())
         err = check_eom(s.L, s.dW, s.variables, eom, inputs=s.inputs)
         rows.append(
-            f"{title} & {manifold_tex(s.configuration)} & {s.dof} & {secs(t)} & "
+            f"{title} & {manifold_tex(s.configuration)} & {DOF_NOTE.get(name, s.dof)} & {secs(t)} & "
             f"{terms} & {sci(err)} \\\\"
         )
         print(f"{name:<36} {t:7.3f} s {terms:5d} terms  check_eom {err:.1e}")

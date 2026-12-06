@@ -1,3 +1,5 @@
 sim/**/*.tex
 sim/**/*.dat
 __pycache__/
+sim/**/*.json
+sim/**/*.txt

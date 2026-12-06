@@ -24,6 +24,9 @@ import numpy as np
 
 OUT = Path(__file__).resolve().parent
 DECIMATE = 5  # 100 Hz -> 20 Hz
+#: Examples plotted at the full 100 Hz: their inputs carry a lightly damped mode that
+#: 20 Hz would alias (the flexible cable's two modes near 25 rad/s, about 4 Hz).
+FULL_RATE = {"quadrotor_flexible_cable_hover"}
 
 # paper names (Table I) and the order of the control table
 ROWS = [
@@ -56,15 +59,23 @@ ROWS = [
     ("spacecraft_reaction_wheels_s1_slew", "Spacecraft, wheels on $S^1$, slew$^{b}$"),
     ("spacecraft_solar_arrays_slew", "Spacecraft, solar arrays, slew$^{b}$"),
     ("biped_3d_balance", "Biped, balance of a posture"),
+    ("three_link_walker_balance", "Three-link walker, balance"),
     ("quadrotor_hover", "Quadrotor, hover"),
     ("quadrotor_offset_com_hover", "Quadrotor, offset c.o.m., hover"),
     ("quadrotor_suspended_load_hover", "Quadrotor, suspended load, hover"),
     ("quadrotor_elastic_load_hover", "Quadrotor, elastic cable, hover"),
+    ("quadrotor_offset_load_hover", "Quadrotor, offset load, hover"),
+    ("quadrotor_pulley_load_hover", "Quadrotor, pulley load, hover"),
     ("quadrotor_flexible_cable_hover", "Quadrotor, flexible cable ($n = 3$), hover"),
     ("multi_quadrotor_point_mass_hover", "3 quadrotors, point mass, hover"),
     ("multi_quadrotor_rigid_load_hover", "3 quadrotors, rigid body, hover"),
     ("multi_quadrotor_hose_hover", "2 quadrotors, hose ($n = 3$), hover"),
+    ("three_quadrotor_hose_hover", "3 quadrotors, hose ($n = 4$), hover"),
 ]
+
+
+#: examples without a start-scaling result (not stabilizable)
+NO_SCALE = {"cart_spherical_pendulum_inverted_in_plane", "cart_spherical_pendulum_out_of_plane"}
 
 
 def sig(x, n=3):
@@ -97,10 +108,12 @@ def main(results):
         peak = ", ".join(f"{sig(v)}\\,{unit_tex(u)}" for u, v in peaks.items()) or "--"
         if not d["converged"]:
             peak = "diverges"
+        # largest converging scaling of the start, from sim/review/start_scaling.py
+        scale = "--" if name in NO_SCALE else f"\\startscale{{{name}}}"
         lines.append(
             f"{label} & {d['n_reduced']} & {d['controllability_rank']} & "
             f"${sig(d['closed_loop_max_real'])}$ & {zeta(d['closed_loop_min_damping'])} & "
-            f"{pos} & {att} & {ts} & {peak} & {W[name][0]} \\\\"
+            f"{pos} & {att} & {ts} & {scale} & {peak} & {W[name][0]} \\\\"
         )
         for key, val in (
             ("ts", ts),
@@ -273,7 +286,7 @@ def histories(results):
         d = json.loads((Path(results) / f"{ex.name}.json").read_text())
         z = np.load(npz)
         labels = [str(x) for x in z["labels"]]
-        k = slice(None, None, DECIMATE)
+        k = slice(None, None, 1 if ex.name in FULL_RATE else DECIMATE)
         cols, names, plots = [z["t"][k]], ["t"], []
         for group, col, legend in GROUPS:
             idx = [i for i, lab in enumerate(labels) if label_group(lab) == group]
@@ -308,32 +321,40 @@ def histories(results):
         )
         _, custom, w = W[ex.name]
         dat = f"sim/control/hist_{ex.name}.dat"
-        style = ["blue, thick", "red, thick, dashed"]
+        style = ["kcblue, thick", "kcred, thick, dashed"]
         left = "\n".join(
             f"\\addplot[no marks, {s}] table[x=t, y={c}] {{{dat}}}; \\addlegendentry{{{lg}}}"
             for (c, lg), s in zip(plots, style)
         )
         right = "\n".join(
             f"\\addplot[no marks, {s}] table[x=t, y={c}] {{{dat}}}; \\addlegendentry{{{lg}}}"
-            for (c, lg), s in zip(inputs, ["black, thick", "orange, thick, dashed"])
+            for (c, lg), s in zip(inputs, ["kcgrey, thick", "kcorange, thick, dashed"])
         )
-        tex = [
-            f"% written by sim/control/export.py from {ex.name}",
+        head = f"% written by sim/control/export.py from {ex.name}"
+        text = [
+            head,
             (
                 f"Weights: {w}; horizon {ex.horizon:g}\\,s.\\par"
                 if custom
                 else f"Horizon {ex.horizon:g}\\,s.\\par"
             ),
-            "\\noindent\\begin{tikzpicture}",
-            "\\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.1cm}, lqrplot]",
-            "\\nextgroupplot[ylabel={error norm}]",
-            left,
-            "\\nextgroupplot[ylabel={$|u - u_\\mathrm{eq}|_\\infty$}]",
-            right,
-            "\\end{groupplot}",
-            "\\end{tikzpicture}\\par",
         ]
-        (OUT / f"lqr_{ex.name}.tex").write_text("\n".join(tex) + "\n")
+        (OUT / f"lqr_{ex.name}.tex").write_text("\n".join(text) + "\n")
+        thin = ", line width=0.4pt" if ex.name in FULL_RATE else ""
+        plot = [
+            head,
+            "\\begin{tikzpicture}",
+            "\\begin{groupplot}[group style={group size=1 by 2, vertical sep=0.2cm,"
+            " xticklabels at=edge bottom, xlabels at=edge bottom}, lqrplot,"
+            f" xmax={ex.horizon:g}]",
+            "\\nextgroupplot[ylabel={error}]",
+            left.replace(", thick", ", thick" + thin),
+            "\\nextgroupplot[ylabel={$\\|u - u_\\mathrm{eq}\\|_\\infty$}, xlabel={$t$ [s]}]",
+            right.replace("thick", "thin").replace(", dashed", "") if thin else right,
+            "\\end{groupplot}",
+            "\\end{tikzpicture}",
+        ]
+        (OUT / f"lqrplot_{ex.name}.tex").write_text("\n".join(plot) + "\n")
 
 
 if __name__ == "__main__":
