@@ -73,7 +73,8 @@ def states(name, params, seed=0):
 
 
 def check(name, label, env, acc):
-    """Every equation of the library with the accelerations *acc* vanishes."""
+    """Every equation of the library with the accelerations *acc* vanishes (an S²
+    equation on the tangent plane at its point)."""
     s, eom = derived(name)
     zero = dict(env)
     for k, a in acc.items():
@@ -81,12 +82,15 @@ def check(name, label, env, acc):
     full = dict(env)
     for k, a in acc.items():
         full[k] = np.asarray(a, dtype=float).reshape(np.shape(env[k]))
-    q = vec(env, "q")
-    P = np.eye(3) - np.outer(q, q)
+    points = {
+        str(v.get_variation_vector()): str(v) for v in s.variables.vectors if isinstance(v, S2)
+    }
     for key, (var, eq) in eom.items():
         got = np.atleast_1d(np.asarray(Evaluator(env=dict(full))(eq), float)).reshape(-1)
         size = np.atleast_1d(np.asarray(Evaluator(env=dict(zero))(eq), float)).reshape(-1)
-        if key == str(s.symbols["q"].get_variation_vector()):
+        if key in points:  # an S² equation holds on the tangent plane
+            q = vec(env, points[key])
+            P = np.eye(3) - np.outer(q, q)
             got, size = P @ got, P @ size
         err = float(np.max(np.abs(got))) / max(1.0, float(np.max(np.abs(size))))
         what = f"{name} ({label})"
@@ -200,6 +204,147 @@ def test_quadrotor_pulley_load_zeng_kotaru_sreenath_2019_eqs_8_10_to_13(label):
         xL_dd, l_dd, w_d, Om_d = pulley_paper_accelerations(env)
         acc = {acc_key(xL): xL_dd, acc_key(l): l_dd, acc_key(q): w_d, acc_key(R): Om_d}
         check(name, label, env, acc)
+
+
+# ---------------------------------------------------------------------------
+# Bittner and Sreenath (2020): three-link walker, stance dynamics
+# ---------------------------------------------------------------------------
+
+
+def test_three_link_walker_bittner_sreenath_2020_table_3():
+    """Bittner and Sreenath (2020), Table 3, three-link walker stance dynamics:
+
+    ``q₁ × ((5/4 m + m_H + m_T) l² q̈₁ + ½ m l² q̈₂ + m_T l L q̈₃ + (3/2 m + m_H + m_T) g l e₃)
+    = 0``, ``q₂ × (½ m l² q̈₁ + ¼ m l² q̈₂ + ½ m g l e₃) = q₂ × τ₂``,
+    ``q₃ × (m_T l L q̈₁ + m_T L² q̈₃ + m_T g L e₃) = q₃ × τ₃``.
+
+    In the library's convention (``E = −(Euler–Lagrange) + forcing``, as for Lee et al.
+    eq. 5.38 in ``tests/test_systems_book.py``) each equation reads ``E_i = −q_i × (…) +
+    q_i × τ_i``, compared on the tangent plane at random states and accelerations, with
+    ``q̈ = ω̇ × q + ω × (ω × q)``.
+    """
+    name = "three_link_walker"
+    s, eom = derived(name)
+    for env in states(name, dict(s.params)):
+        m, mH, mT, g, l, L = (float(env[k]) for k in ("m", "m_H", "m_T", "g", "l", "L"))
+        e3 = vec(env, "e3")
+        q, qdd = {}, {}
+        for i in (1, 2, 3):
+            qi, wi = vec(env, f"q{i}"), vec(env, f"\\omega_{{q{i}}}")
+            wd = vec(env, f"\\frac{{d}}{{dt}}(\\omega_{{q{i}}})")
+            q[i], qdd[i] = qi, np.cross(wd, qi) + np.cross(wi, np.cross(wi, qi))
+        tau2, tau3 = vec(env, "\\tau_2"), vec(env, "\\tau_3")
+        paper = {
+            1: np.cross(
+                q[1],
+                (1.25 * m + mH + mT) * l * l * qdd[1]
+                + 0.5 * m * l * l * qdd[2]
+                + mT * l * L * qdd[3]
+                + (1.5 * m + mH + mT) * g * l * e3,
+            ),
+            2: np.cross(
+                q[2], 0.5 * m * l * l * qdd[1] + 0.25 * m * l * l * qdd[2] + 0.5 * m * g * l * e3
+            )
+            - np.cross(q[2], tau2),
+            3: np.cross(q[3], mT * l * L * qdd[1] + mT * L * L * qdd[3] + mT * g * L * e3)
+            - np.cross(q[3], tau3),
+        }
+        for i in (1, 2, 3):
+            var = s.symbols[f"q{i}"]
+            got = np.asarray(Evaluator(env=dict(env))(eom[str(var.get_variation_vector())][1]))
+            got = got.reshape(3)
+            P = np.eye(3) - np.outer(q[i], q[i])
+            ref = -paper[i]
+            err = float(np.max(np.abs(P @ (got - ref)))) / max(1.0, float(np.max(np.abs(ref))))
+            WORST[name] = max(WORST.get(name, 0.0), err)
+            assert err < TOL, f"{name}: q{i} equation {got} vs paper {ref} ({err:.1e})"
+
+
+# ---------------------------------------------------------------------------
+# Kotaru and Sreenath (2020): quadrotors carrying a flexible hose
+# ---------------------------------------------------------------------------
+
+
+def hose_paper_accelerations(env, n, quads):
+    """Kotaru and Sreenath (2020), eqs. 5–6 and 14, for n links and quadrotors at the
+    joints *quads*:
+
+    ``𝕄 [v̇₀; ω̇₁; …; ω̇ₙ] = b`` (eq. 5) with the block rows
+    ``[M₀₀ I₃, −q₁^× M₀₁, …, −qₙ^× M₀ₙ]`` and, for i ≥ 1,
+    ``[−M_{i0} q_i^×, M_{i1} q_i^× q₁^×, …, −M_{ii} I₃, …, M_{in} q_i^× qₙ^×]``, and
+    ``b₀ = Σ_{i≥1} M₀ᵢ ‖ωᵢ‖² qᵢ + Σ_{k=0}^{n} u_k``,
+    ``b_i = −Σ_{k≥1} M_{ik} ‖ω_k‖² q_i^× q_k − l_i q_i^× Σ_{k=i}^{n} u_k``;
+    ``u_k = −m̄_k g e₃ + f_k R_k e₃ 1_k``, ``m̄_k = m_k + m_{Qk} 1_k``,
+    ``M₀₀ = Σ m̄_k``, ``M₀ᵢ = M_{i0} = l_i Σ_{k≥i} m̄_k``, ``M_{ij} = Σ_{k≥max(i,j)} m̄_k l_i l_j``
+    (eq. 14); and ``J_j Ω̇_j = M_j − Ω_j × J_j Ω_j`` (eq. 6). The rows i ≥ 1 are q_i^×(…),
+    so the system is solved together with ``q_i · ω̇_i = 0``.
+    """
+    g, e3 = float(env["g"]), vec(env, "e3")
+    one = [1.0 if k in quads else 0.0 for k in range(n + 1)]
+    mbar = [
+        float(env[f"m{k}"]) + (float(env[f"m_Q{k}"]) if k in quads else 0.0) for k in range(n + 1)
+    ]
+    ls = [0.0] + [float(env[f"l{i}"]) for i in range(1, n + 1)]
+    q = [None] + [vec(env, f"q{i}") for i in range(1, n + 1)]
+    w = [None] + [vec(env, f"\\omega_{{q{i}}}") for i in range(1, n + 1)]
+    u = []
+    for k in range(n + 1):
+        uk = -mbar[k] * g * e3
+        if one[k]:
+            uk = uk + float(env[f"f{k}"]) * np.asarray(env[f"R{k}"], float) @ e3
+        u.append(uk)
+
+    def Mij(i, j):
+        if i == 0 and j == 0:
+            return sum(mbar)
+        if i == 0 or j == 0:
+            k = max(i, j)
+            return ls[k] * sum(mbar[k:])
+        return sum(mbar[max(i, j) :]) * ls[i] * ls[j]
+
+    N = 3 * (n + 1)
+    A = np.zeros((N + n, N))
+    b = np.zeros(N + n)
+    A[0:3, 0:3] = Mij(0, 0) * np.eye(3)
+    for i in range(1, n + 1):
+        A[0:3, 3 * i : 3 * i + 3] = -hat(q[i]) * Mij(0, i)
+    b[0:3] = sum(Mij(0, i) * (w[i] @ w[i]) * q[i] for i in range(1, n + 1)) + sum(u)
+    for i in range(1, n + 1):
+        r = slice(3 * i, 3 * i + 3)
+        A[r, 0:3] = -Mij(i, 0) * hat(q[i])
+        for j in range(1, n + 1):
+            blk = -Mij(i, i) * np.eye(3) if j == i else Mij(i, j) * hat(q[i]) @ hat(q[j])
+            A[r, 3 * j : 3 * j + 3] = blk
+        b[r] = -sum(Mij(i, k) * (w[k] @ w[k]) * hat(q[i]) @ q[k] for k in range(1, n + 1)) - ls[
+            i
+        ] * hat(q[i]) @ sum(u[i:])
+        A[N + i - 1, 3 * i : 3 * i + 3] = q[i]  # q_i · ω̇_i = 0
+    sol, *_ = np.linalg.lstsq(A, b, rcond=None)
+    assert np.max(np.abs(A @ sol - b)) < 1e-9 * max(1.0, np.max(np.abs(b))), "eq. 5 inconsistent"
+    out = {"v0": sol[0:3], "w": [None] + [sol[3 * i : 3 * i + 3] for i in range(1, n + 1)]}
+    out["Om"] = {}
+    for k in quads:
+        J = np.asarray(env[f"J{k}"], float)
+        Om = vec(env, f"\\Omega_{{R{k}}}")
+        out["Om"][k] = np.linalg.solve(J, vec(env, f"M{k}") - np.cross(Om, J @ Om))
+    return out
+
+
+def test_three_quadrotor_hose_kotaru_sreenath_2020_eqs_5_6():
+    """Kotaru and Sreenath (2020), eqs. 5, 6 and 14 (see ``hose_paper_accelerations``),
+    with I = {0, 2, 4}: the accelerations of the paper's equations satisfy every equation
+    of the library."""
+    name = "three_quadrotor_hose"
+    s, _ = derived(name)
+    n, quads = 4, (0, 2, 4)
+    for env in states(name, dict(s.params)):
+        sol = hose_paper_accelerations(env, n, quads)
+        acc = {acc_key(s.symbols["x0"]): sol["v0"]}
+        for i, qi in enumerate(s.symbols["qs"], start=1):
+            acc[acc_key(qi)] = sol["w"][i]
+        for k, R in zip(quads, s.symbols["Rs"]):
+            acc[acc_key(R)] = sol["Om"][k]
+        check(name, "default", env, acc)
 
 
 def test_wrong_accelerations_are_detected():

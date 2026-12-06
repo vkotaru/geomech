@@ -297,7 +297,12 @@ LIBRARY_SYSTEMS = ["humanoid_floating", "hand", "six_joint_arm"]
 
 #: Library systems taken from papers, pinned here as well (their equations are compared
 #: with the papers' in ``tests/test_systems_papers.py``).
-PAPER_SYSTEMS = ["quadrotor_offset_load", "quadrotor_pulley_load"]
+PAPER_SYSTEMS = [
+    "quadrotor_offset_load",
+    "quadrotor_pulley_load",
+    "three_link_walker",
+    "three_quadrotor_hose",
+]
 
 
 @pytest.mark.parametrize("name", PAPER_SYSTEMS)

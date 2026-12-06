@@ -51,7 +51,7 @@ Aerial vehicles: ``geomech.systems.aerial``
    :members: quadrotor, quadrotor_offset_com, quadrotor_suspended_load,
              quadrotor_elastic_load, quadrotor_offset_load, quadrotor_pulley_load,
              quadrotor_flexible_cable, multi_quadrotor_point_mass,
-             multi_quadrotor_rigid_load, multi_quadrotor_hose,
+             multi_quadrotor_rigid_load, multi_quadrotor_hose, three_quadrotor_hose,
              hose_system, add_quadrotor
 
 Multibody systems: ``geomech.systems.multibody``
@@ -59,7 +59,7 @@ Multibody systems: ``geomech.systems.multibody``
 
 .. automodule:: geomech.systems.multibody
    :members: spacecraft_reaction_wheels, spacecraft_reaction_wheels_s1,
-             spacecraft_solar_arrays, biped_3d
+             spacecraft_solar_arrays, biped_3d, three_link_walker
 
 Robots: ``geomech.systems.robots``
 ----------------------------------

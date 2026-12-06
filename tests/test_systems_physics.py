@@ -507,6 +507,47 @@ class Model:
         ]
         self.body_moment(*[(f"M{k}", f"R{k}") for k in ends])
 
+    def three_quadrotor_hose(self, n):
+        # four links, quadrotors at the joints 0, 2 and 4 (both ends and the middle)
+        quads = (0, 2, 4)
+
+        def joint(c, k):
+            x = c["x_0"]
+            for i in range(1, k + 1):
+                x = x + self.v(f"l{i}") * c[f"q{i}"]
+            return x
+
+        def pts(c, t):
+            out = [(self.v(f"m{k}"), joint(c, k)) for k in range(5)]
+            return out + [(self.v(f"m_Q{k}"), joint(c, k)) for k in quads]
+
+        self.points = pts
+        self.bodies = [(self.v(f"J{k}"), f"\\Omega_{{R{k}}}") for k in quads]
+        self.forces = lambda c, u: [
+            (u[f"f{k}"] * c[f"R{k}"] @ UP, (lambda c, k=k: joint(c, k))) for k in quads
+        ]
+        self.body_moment(*[(f"M{k}", f"R{k}") for k in quads])
+
+    def three_link_walker(self, n):
+        # stance foot at the origin; hip at l q1; leg masses at mid-leg, the torso mass at
+        # L q3 from the hip; the paper's inputs τ₂, τ₃ act as forces on the unit vectors q₂,
+        # q₃ (their work τ·δq, the moment q × τ on the link)
+        def pts(c, t):
+            l = self.v("l")
+            hip = l * c["q1"]
+            return [
+                (self.v("m"), 0.5 * l * c["q1"]),
+                (self.v("m_H"), hip),
+                (self.v("m"), hip + 0.5 * l * c["q2"]),
+                (self.v("m_T"), hip + self.v("L") * c["q3"]),
+            ]
+
+        self.points = pts
+        self.forces = lambda c, u: [
+            (u["\\tau_2"], lambda c: c["q2"]),
+            (u["\\tau_3"], lambda c: c["q3"]),
+        ]
+
     # ---- robots
     def humanoid_floating(self, n):
         """Ten boxes on ball joints, positions built outward from the pelvis centre of mass

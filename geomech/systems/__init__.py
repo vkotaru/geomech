@@ -46,6 +46,7 @@ from geomech.systems.aerial import (
     quadrotor_offset_load,
     quadrotor_pulley_load,
     quadrotor_suspended_load,
+    three_quadrotor_hose,
 )
 from geomech.systems.circles import (
     cart_planar_pendulum,
@@ -57,6 +58,7 @@ from geomech.systems.multibody import (
     spacecraft_reaction_wheels,
     spacecraft_reaction_wheels_s1,
     spacecraft_solar_arrays,
+    three_link_walker,
 )
 from geomech.systems.rigid import (
     double_rigid_pendulum,
@@ -112,6 +114,7 @@ __all__ = [
     "spacecraft_reaction_wheels_s1",
     "spacecraft_solar_arrays",
     "biped_3d",
+    "three_link_walker",
     "quadrotor",
     "quadrotor_offset_com",
     "quadrotor_suspended_load",
@@ -122,6 +125,7 @@ __all__ = [
     "multi_quadrotor_point_mass",
     "multi_quadrotor_rigid_load",
     "multi_quadrotor_hose",
+    "three_quadrotor_hose",
     "humanoid_floating",
     "hand",
     "six_joint_arm",

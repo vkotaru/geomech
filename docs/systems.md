@@ -69,6 +69,7 @@ below. A test checks that this table is `geomech.systems.systems_table()`.
 | `spacecraft_reaction_wheels_s1` | SO(3) × (S¹)³ | 6 | Lee et al. §9.10 | Lee et al. eqs. 9.61–9.62 |
 | `spacecraft_solar_arrays` | SO(3) × (S¹)³ × (S¹)² | 8 | — | — |
 | `biped_3d` | SO(3) × SO(3) | 6 | — | — |
+| `three_link_walker` | S² × S² × S² | 6 | Bittner, Sreenath (2020) §4.2, Table 3 | — |
 | `quadrotor` | R³ × SO(3) | 6 | Lee, Leok, McClamroch (2010) | — |
 | `quadrotor_offset_com` | R³ × SO(3) | 6 | — | — |
 | `quadrotor_suspended_load` | R³ × SO(3) × S² | 8 | Sreenath, Lee, Kumar (2013) | — |
@@ -79,12 +80,13 @@ below. A test checks that this table is `geomech.systems.systems_table()`.
 | `multi_quadrotor_point_mass(n_quads=…)` | R³ × (SO(3) × S²)ⁿ | 18 | — | — |
 | `multi_quadrotor_rigid_load(n_quads=…)` | R³ × SO(3) × (SO(3) × S²)ⁿ | 21 | — | — |
 | `multi_quadrotor_hose(n_links=…)` | R³ × (S²)ⁿ × SO(3)² | 15 | — | — |
+| `three_quadrotor_hose` | R³ × (S²)⁴ × SO(3)³ | 20 | Kotaru, Sreenath (2020) §2, eqs. 1–14 | — |
 | `humanoid_floating` | R³ × SO(3)¹⁰ | 33 | — | — |
 | `hand` | R³ × (S¹)¹⁴ | 17 | — | — |
 | `six_joint_arm` | SO(3)⁶ × R⁶ | 24 | — | — |
 <!-- /systems-table -->
 
-Each system up to `multi_quadrotor_hose` has a model page, listed under
+Each system except the three robots has a model page, listed under
 [Models](models/index.md), that animates it, draws it and shows its derived equations: [`point_mass`](models/point_mass.md),
 [`spring_mass`](models/spring_mass.md), [`planar_pendulum`](models/planar_pendulum.md),
 [`double_planar_pendulum`](models/double_planar_pendulum.md),
@@ -104,6 +106,7 @@ Each system up to `multi_quadrotor_hose` has a model page, listed under
 [`spacecraft_reaction_wheels`](models/spacecraft_reaction_wheels.md),
 [`spacecraft_reaction_wheels_s1`](models/spacecraft_reaction_wheels_s1.md),
 [`spacecraft_solar_arrays`](models/spacecraft_solar_arrays.md), [`biped_3d`](models/biped_3d.md),
+[`three_link_walker`](models/three_link_walker.md),
 [`quadrotor`](models/quadrotor.md), [`quadrotor_offset_com`](models/quadrotor_offset_com.md),
 [`quadrotor_suspended_load`](models/quadrotor_suspended_load.md),
 [`quadrotor_elastic_load`](models/quadrotor_elastic_load.md),
@@ -112,7 +115,8 @@ Each system up to `multi_quadrotor_hose` has a model page, listed under
 [`quadrotor_flexible_cable`](models/quadrotor_flexible_cable.md),
 [`multi_quadrotor_point_mass`](models/multi_quadrotor_point_mass.md),
 [`multi_quadrotor_rigid_load`](models/multi_quadrotor_rigid_load.md),
-[`multi_quadrotor_hose`](models/multi_quadrotor_hose.md). The three robots
+[`multi_quadrotor_hose`](models/multi_quadrotor_hose.md),
+[`three_quadrotor_hose`](models/three_quadrotor_hose.md). The three robots
 (`humanoid_floating`, `hand`, `six_joint_arm`), whose equations run to hundreds of terms,
 have no model page; the [Prototypes](prototypes/index.md) pages animate them, with
 controllers and constraints written outside the library.
@@ -166,6 +170,16 @@ $-m_Q \hat r (\hat\Omega^2 + \dot{\hat\Omega}) r$ (its eq. 44 drops $R\hat\Omega
 and its virtual work writes $\delta x_Q = \delta x_L + \delta R\, r - L \delta q$ where eq. 1 gives
 $-\delta R\, r$; the equations of motion of the main text (eqs. 7–11) are right and are the
 ones compared.
+The three-link walker (`three_link_walker`, `bittner2020symbolic`) is the stance phase of
+Bittner and Sreenath (2020), Table 3, and the three-quadrotor hose (`three_quadrotor_hose`,
+`kotaru2020multiple`) the hose of Kotaru and Sreenath (2020) with quadrotors at the joints
+0, 2 and 4; `tests/test_systems_papers.py` compares them with the paper's printed equations
+(the walker's stance dynamics in Table 3; the hose's eqs. 5, 6 and 14). The walker paper
+gives no parameter values (the defaults are those of the three-link biped of Grizzle, Abba
+and Plestan, 2001), and its printed kinetic and potential energies have slips that its
+equations of motion do not carry (see the model page). The reaction mass pendulum of the
+same paper is not in the library: the paper does not print its Lagrangian (it refers to
+Sanyal and Goswami), and its printed equations cannot be matched without guessing one.
 A "—" in the last column means no closed form is compared: the equations are verified by
 the numerical check ([Numeric verification](numeric-verification.md)) and the Lagrangian by
 the independent model below.

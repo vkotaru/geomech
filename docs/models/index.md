@@ -23,6 +23,7 @@ double_spherical_pendulum
 n_link_spherical_chain
 elastic_spherical_pendulum
 cart_spherical_pendulum
+three_link_walker
 ```
 
 ```{toctree}
@@ -62,4 +63,5 @@ quadrotor_flexible_cable
 multi_quadrotor_point_mass
 multi_quadrotor_rigid_load
 multi_quadrotor_hose
+three_quadrotor_hose
 ```

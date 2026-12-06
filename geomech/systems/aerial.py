@@ -745,6 +745,40 @@ def multi_quadrotor_hose(*, n_links: int = 3):
     return hose_system(n_links, None)
 
 
+@register("R³ × (S²)⁴ × SO(3)³")
+def three_quadrotor_hose():
+    """Three quadrotors carrying a flexible hose of four links, at both ends and in the
+    middle, on R³ × (S²)⁴ × SO(3)³ (the model of Kotaru and Sreenath, 2020, with the
+    attachment set I = {0, 2, 4}).
+
+    As ``multi_quadrotor_hose``: joints ``x_k = x_0 + Σ_{i≤k} lᵢ qᵢ`` (k = 0, …, 4) carry
+    point masses mₖ, and quadrotor k ∈ {0, 2, 4} adds ``m_Qk``, ``J_k``, ``R_k``:
+    ``L = Σ_k ½ mₖ ẋₖ·ẋₖ − Σ_k mₖ g e₃·xₖ + Σ_{k∈{0,2,4}} (½ m_Qk ẋₖ·ẋₖ + ½ Ω_k·J_kΩ_k
+    − m_Qk g e₃·xₖ)``, ``δW = Σ_{k∈{0,2,4}} (f_k (R_k e₃)·δx_k + η_k·M_k)``, inputs
+    ``[f_k, M_k]`` per quadrotor. It is ``hose_system(4, (0, 2, 4))``, which builds the
+    model for any number of quadrotors at any joints.
+    """
+    import dataclasses
+
+    from geomech.systems._base import FrozenDict
+
+    s = hose_system(4, (0, 2, 4))
+    return dataclasses.replace(
+        s,
+        name="three_quadrotor_hose",
+        configuration="R³ × (S²)⁴ × SO(3)³",
+        reference=Reference(
+            "kotaru2020multiple",
+            section="§2, eqs. 1–14",
+            note=(
+                "Flexible hose of four links carried by three quadrotors; the equations are"
+                " compared with the paper's eqs. 5–6 in tests/test_systems_papers.py."
+            ),
+        ),
+        options=FrozenDict({}),
+    )
+
+
 def hose_system(n_links: int = 3, attach=None):
     """Quadrotors carrying a flexible hose of n links, on R³ × (S²)ⁿ × SO(3)ᵐ (the model of
     Kotaru and Sreenath, 2020).

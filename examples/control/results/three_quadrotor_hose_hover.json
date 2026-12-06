@@ -1,0 +1,78 @@
+{
+ "name": "three_quadrotor_hose_hover",
+ "system": "three_quadrotor_hose",
+ "kwargs": {},
+ "description": "Three quadrotors hold a four-link hose sagging in a W (every link 30\u00b0 from the horizontal), the middle quadrotor at its centre; 0.4 m offset and link 2 swung 10\u00b0.",
+ "notes": "",
+ "stabilizable": true,
+ "equilibrium_residual": 1.1086293699059167e-16,
+ "u_eq": [
+  15.906726694075074,
+  -3.552713678800501e-15,
+  0.0,
+  0.0,
+  16.28459999999999,
+  0.0,
+  0.0,
+  0.0,
+  15.906726694075054,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "n_reduced": 40,
+ "dropped": [],
+ "controllability_rank": 40,
+ "uncontrollable_eigenvalues": [],
+ "closed_loop_max_real": -0.43470291324813176,
+ "closed_loop_min_damping": 0.1654231059310291,
+ "closed_loop_fastest": 50.11867267607947,
+ "library_lqr": true,
+ "horizon": 15.0,
+ "dt": 0.001,
+ "derive_seconds": 0.5077058870811015,
+ "initial_error": {
+  "position": 0.41231056256176607,
+  "attitude": 0.15052754905460078,
+  "velocity": 0.0
+ },
+ "simulate_seconds": 37.08607468707487,
+ "final_normalized_error": 0.000637358841202069,
+ "max_normalized_error": 1.0,
+ "settling_time": 7.07,
+ "converged": true,
+ "peak_inputs": {
+  "f0": {
+   "peak_deviation": 0.1426493979373884,
+   "peak_abs": 15.919355037374508,
+   "unit": "N"
+  },
+  "M0": {
+   "peak_deviation": 0.48598321379948706,
+   "peak_abs": 0.4859832137994906,
+   "unit": "N\u00b7m"
+  },
+  "f2": {
+   "peak_deviation": 0.0965492564710928,
+   "peak_abs": 16.309127425787622,
+   "unit": "N"
+  },
+  "M2": {
+   "peak_deviation": 0.2792171419856181,
+   "peak_abs": 0.2792171419856181,
+   "unit": "N\u00b7m"
+  },
+  "f4": {
+   "peak_deviation": 0.08989808643410058,
+   "peak_abs": 15.936841142810747,
+   "unit": "N"
+  },
+  "M4": {
+   "peak_deviation": 0.13076666877114496,
+   "peak_abs": 0.13076666877114496,
+   "unit": "N\u00b7m"
+  }
+ },
+ "constraint_drift": 1.1714961086829293e-13,
+ "energy_change": -9.610890353224454
+}
