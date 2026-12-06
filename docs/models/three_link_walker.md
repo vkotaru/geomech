@@ -10,7 +10,9 @@ $S^2 \times S^2 \times S^2$ (6 degrees of freedom). The model, its Lagrangian an
 are those of Bittner and Sreenath, *Symbolic computation of dynamics on smooth manifolds*
 (WAFR 2016, Springer 2020), Table 3; as in the paper, the inputs $\tau_2$, $\tau_3$ enter as
 $q_i \times \tau_i$ and have no reaction on the stance leg. The paper gives no parameter
-values; the defaults are those of Grizzle, Abba and Plestan (2001). Library system
+values; the defaults are those of Grizzle, Abba and Plestan (IEEE TAC 2001), §IV-D
+("Numerical Example", p. 58): $m = 5$, $m_H = 15$, $m_T = 10$ kg, leg length 1 m and
+hip-to-torso distance 0.5 m. Library system
 `three_link_walker`.
 
 ## Animation

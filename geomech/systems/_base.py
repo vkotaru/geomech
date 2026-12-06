@@ -373,6 +373,7 @@ CITATIONS = {
     "lee2010geometric": "Lee, Leok, McClamroch (2010)",
     "sreenath2013geometric": "Sreenath, Lee, Kumar (2013)",
     "bittner2020symbolic": "Bittner, Sreenath (2020)",
+    "kotaru2017dynamics": "Kotaru, Wu, Sreenath (2017)",
     "kotaru2020multiple": "Kotaru, Sreenath (2020)",
     "zeng2019geometric": "Zeng, Sreenath (2019)",
     "zeng2019pulley": "Zeng, Kotaru, Sreenath (2019)",

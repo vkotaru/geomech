@@ -470,6 +470,26 @@ EXAMPLES = [
         " any ankle torque, and the swing foot may pass through the ground.",
     ),
     Example(
+        "three_link_walker_balance",
+        "three_link_walker",
+        rest(q1=UP, q2=tilt(DOWN, 20, (0, 1, 0)), q3=UP),
+        perturbed(
+            q1=tilt(UP, 2.5, (1, 1, 0)),
+            q2=tilt(DOWN, 12.5, (0, 1, 0.2)),
+            q3=tilt(UP, 4, (1, 0, 0)),
+        ),
+        weights(100, 1),
+        1.0,
+        10.0,
+        description="Walker balance on the stance foot: stance leg and torso upright, swing"
+        " leg held 20° forward by τ₂ (from u_eq). Only the swing leg and the torso are"
+        " actuated (the paper's q × τ inputs, without reaction on the stance leg), so the"
+        " stance leg is balanced through the coupling; it starts 2.5° off, the swing leg"
+        " 12.5° from hanging and the torso 4°.",
+        notes="Contact is not modelled: the stance foot is a spherical joint. From twice"
+        " this start (5°, 25°, 8°) the closed loop diverges.",
+    ),
+    Example(
         "rigid_body_pose",
         "rigid_body",
         rest(x=np.zeros(3), R=I3),

@@ -19,6 +19,7 @@
 | `spacecraft_reaction_wheels_s1_slew` † | 9 | 6 | -0.371 | 0.72 | — | 1.05 | 10.15 s | 0.191 N·m | 7.0e-14 | yes |
 | `spacecraft_solar_arrays_slew` † | 13 | 10 | -0.281 | 0.73 | — | 1.44 | 13.52 s | 0.191 N·m | 1.3e-13 | yes |
 | `biped_3d_balance` | 12 | 12 | -0.882 | 0.21 | — | 0.145 | 1.87 s | 20.4 N·m | 6.9e-14 | yes |
+| `three_link_walker_balance` | 12 | 12 | -1.13 | 0.24 | — | 0.158 | 2.66 s | 27.7 N·m | 5.1e-14 | yes |
 | `rigid_body_pose` | 12 | 12 | -0.924 | 0.73 | 1.22 | 1.57 | 3.93 s | 3.16 N, 4.97 N·m | 5.6e-14 | yes |
 | `quadrotor_hover` | 12 | 12 | -0.924 | 0.71 | 1.87 | 1.05 | 3.78 s | 1.58 N, 4.76 N·m | 9.5e-14 | yes |
 | `quadrotor_offset_com_hover` | 12 | 12 | -0.923 | 0.68 | 1.22 | 0.785 | 3.64 s | 1.53 N, 3.23 N·m | 1.3e-13 | yes |

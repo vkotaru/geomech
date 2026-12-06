@@ -73,7 +73,7 @@ below. A test checks that this table is `geomech.systems.systems_table()`.
 | `quadrotor` | R³ × SO(3) | 6 | Lee, Leok, McClamroch (2010) | — |
 | `quadrotor_offset_com` | R³ × SO(3) | 6 | — | — |
 | `quadrotor_suspended_load` | R³ × SO(3) × S² | 8 | Sreenath, Lee, Kumar (2013) | — |
-| `quadrotor_elastic_load` | R³ × SO(3) × R × S² | 9 | — | — |
+| `quadrotor_elastic_load` | R³ × SO(3) × R × S² | 9 | Kotaru, Wu, Sreenath (2017) §II, eqs. 7–14 | — |
 | `quadrotor_offset_load` | R³ × SO(3) × S² | 8 | Zeng, Sreenath (2019) §II-A, Appendix A | — |
 | `quadrotor_pulley_load` | R³ × SO(3) × R × S² | 9 | Zeng, Kotaru, Sreenath (2019) §II, Appendix A | — |
 | `quadrotor_flexible_cable(n_links=…)` | R³ × SO(3) × (S²)ⁿ | 12 | — | — |
@@ -176,10 +176,14 @@ Bittner and Sreenath (2020), Table 3, and the three-quadrotor hose (`three_quadr
 0, 2 and 4; `tests/test_systems_papers.py` compares them with the paper's printed equations
 (the walker's stance dynamics in Table 3; the hose's eqs. 5, 6 and 14). The walker paper
 gives no parameter values (the defaults are those of the three-link biped of Grizzle, Abba
-and Plestan, 2001), and its printed kinetic and potential energies have slips that its
+and Plestan, IEEE TAC 2001, §IV-D), and its printed kinetic and potential energies have slips that its
 equations of motion do not carry (see the model page). The reaction mass pendulum of the
 same paper is not in the library: the paper does not print its Lagrangian (it refers to
 Sanyal and Goswami), and its printed equations cannot be matched without guessing one.
+`quadrotor_elastic_load` carries the damper $c$ of Kotaru, Wu and Sreenath (2017,
+`kotaru2017dynamics`), with virtual work $-c\,\dot l\,\delta l$ and default $c = 0$ (the
+paper gives no value); `tests/test_systems_papers.py` compares it with the paper's eqs. 9,
+11, 13 and 14 at $c = 0$ and at random $c > 0$.
 A "—" in the last column means no closed form is compared: the equations are verified by
 the numerical check ([Numeric verification](numeric-verification.md)) and the Lagrangian by
 the independent model below.
